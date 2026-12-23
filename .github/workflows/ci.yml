@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Lint (ruff)
+        run: ruff check .
+      - name: Test (pytest)
+        run: pytest -v
+      - name: Audit smoke — good-editorial (static, must pass)
+        run: gaji-critic audit examples/good-editorial/index.html --static --json-out good.json --md-out good.md
+      - name: Audit smoke — sloppy-dashboard (static, must exit 1)
+        run: |
+          set +e
+          gaji-critic audit examples/sloppy-dashboard/index.html --static --json-out sloppy.json --md-out sloppy.md
+          code=$?
+          set -e
+          echo "sloppy-dashboard exit code: $code"
+          test "$code" = "1"
+      - name: Verify deterministic scores and gates
+        run: |
+          python - <<'PY'
+          import json
+
+          good = json.load(open("good.json", encoding="utf-8"))
+          sloppy = json.load(open("sloppy.json", encoding="utf-8"))
+          assert good["mode"] == "static"
+          assert good["passed"] is True and good["exit_code"] == 0
+          assert good["slop"]["detected_count"] == 0
+          assert sloppy["passed"] is False and sloppy["exit_code"] == 1
+          assert sloppy["slop"]["detected_count"] == 10
+          assert good["score"]["deterministic_max"] == 59
+          assert good["score"]["unmeasured_points"] == 41
+          gap = good["score"]["deterministic_earned"] - sloppy["score"]["deterministic_earned"]
+          assert gap >= 30, gap
+          print("static scores ok:", good["score"]["deterministic_earned"], "vs",
+                sloppy["score"]["deterministic_earned"], "gap", gap)
+          PY
+
+  dom-smoke:
+    name: dom smoke (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[playwright,dev]"
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: DOM audit — good-editorial
+        run: gaji-critic audit examples/good-editorial/index.html --viewports 390,1280 --out good-dom.html --json-out good-dom.json
+      - name: DOM audit — sloppy-dashboard (must exit 1)
+        run: |
+          set +e
+          gaji-critic audit examples/sloppy-dashboard/index.html --viewports 390,1280 --out sloppy-dom.html --json-out sloppy-dom.json
+          code=$?
+          set -e
+          echo "sloppy-dashboard DOM exit code: $code"
+          test "$code" = "1"
+      - name: Verify DOM results
+        run: |
+          python - <<'PY'
+          import json
+
+          good = json.load(open("good-dom.json", encoding="utf-8"))
+          sloppy = json.load(open("sloppy-dom.json", encoding="utf-8"))
+          assert good["mode"] == "dom" and good["passed"] is True
+          g4 = next(g for g in good["gates"] if g["id"] == "G4")
+          assert g4["status"] == "pass", g4
+          assert sloppy["mode"] == "dom" and sloppy["passed"] is False
+          assert sloppy["slop"]["detected_count"] == 10
+          assert len(sloppy["screenshots"]) == 2
+          assert good["score"]["deterministic_earned"] > sloppy["score"]["deterministic_earned"] + 30
+          print("dom smoke ok:", good["score"]["deterministic_earned"], "vs", sloppy["score"]["deterministic_earned"])
+          PY
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dom-reports
+          path: |
+            good-dom.html
+            sloppy-dom.html
+            good-dom.json
+            sloppy-dom.json
