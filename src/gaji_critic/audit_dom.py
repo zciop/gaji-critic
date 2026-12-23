@@ -227,8 +227,14 @@ def audit_dom(
     screenshots: bool = True,
     highlight: bool = True,
     timeout_ms: int = 30000,
+    collect_nodes: bool = False,
 ) -> core.Findings:
-    """Render ``target`` (URL or local file) in Chromium and audit the real DOM."""
+    """Render ``target`` (URL or local file) in Chromium and audit the real DOM.
+
+    When ``collect_nodes`` is true, the per-viewport ``StyledNode`` snapshots are
+    kept on ``findings.collected_nodes[viewport]`` so ``compare_ui`` can check
+    locked selectors against computed styles and geometry. They are never serialized.
+    """
 
     try:
         from playwright.sync_api import sync_playwright
@@ -289,6 +295,8 @@ def audit_dom(
             meta = _meta_from_snapshot(snapshot, nodes)
             fonts_status = snapshot.get("fonts_status")
             rendered.append(vp)
+            if collect_nodes:
+                findings.collected_nodes[vp] = nodes
 
             if first_snapshot is None:
                 first_snapshot = (snapshot, nodes, meta)

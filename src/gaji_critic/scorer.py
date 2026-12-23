@@ -20,7 +20,7 @@ from importlib import resources
 from .audit_html import Findings
 
 TOOL_NAME = "gaji-critic"
-TOOL_VERSION = "0.1.0"
+TOOL_VERSION = "0.2.0"
 REPORT_SCHEMA_VERSION = "1.0"
 RUBRIC_FILE = "v1.json"
 
@@ -165,7 +165,7 @@ def evaluate_gates(findings: Findings, rubric: dict) -> list[dict]:
             "locked_manifest",
             "G3",
             "unverified",
-            "Requires a before/after pair with locked selectors (compare_ui, planned for v0.2)",
+            "Requires a before/after pair with locked selectors — measured by `gaji-critic compare` / `compare_ui`",
         )
     ]
     gates_out.append({"id": "G3", "status": _gate_status(g3), "checks": g3})

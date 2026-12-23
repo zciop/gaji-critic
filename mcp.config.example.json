@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "gaji-critic": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--with",
+        "mcp>=1.30,<3",
+        "--with-editable",
+        ".",
+        "python",
+        "-m",
+        "gaji_critic.mcp_server"
+      ]
+    }
+  }
+}

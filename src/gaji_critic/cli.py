@@ -3,6 +3,8 @@
     gaji-critic audit <url_or_file> [--viewports 390,768,1280]
         [--out report.html] [--json-out report.json] [--md-out report.md]
         [--static] [--brief brief.json] [--shots-dir DIR]
+    gaji-critic compare <before> <after> [--lock ".brand-logo,.primary-cta"]
+        [--viewports 390,1280] [--static] [--json-out compare.json]
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from pathlib import Path
 
 from . import __version__
 from .audit_html import Findings, audit_html_file, audit_url_static
+from .compare import compare_ui
 from .reporter import render_html, render_json, render_markdown
 from .scorer import load_rubric, score_findings
 
@@ -152,6 +155,87 @@ def _run_audit(args: argparse.Namespace) -> int:
     return int(report["exit_code"])
 
 
+def _parse_locks(values: list[str] | None) -> list[str]:
+    out: list[str] = []
+    for raw in values or []:
+        for sel in str(raw).split(","):
+            sel = sel.strip()
+            if sel and sel not in out:
+                out.append(sel)
+    return out
+
+
+def _run_compare(args: argparse.Namespace) -> int:
+    locks = _parse_locks(args.lock)
+    viewports = args.viewports if args.viewports else [390, 1280]
+    try:
+        result = compare_ui(
+            args.before,
+            args.after,
+            locked_selectors=locks,
+            viewports=viewports,
+            static=args.static,
+        )
+    except FileNotFoundError as exc:
+        print(f"gaji-critic: {exc}", file=sys.stderr)
+        return 2
+    except Exception as exc:  # noqa: BLE001 - network / parse errors
+        print(f"gaji-critic: compare failed ({exc})", file=sys.stderr)
+        return 2
+
+    if args.json_out:
+        out = Path(args.json_out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Wrote JSON comparison: {out}")
+
+    sc = result["score"]
+    slop = result["slop"]
+    g3 = result["g3"]
+    gates = result["gates"]
+    ea = result["edit_accuracy"]
+    before_verdict = "PASS" if sc["before_passed"] else "FAIL"
+    after_verdict = "PASS" if sc["after_passed"] else "FAIL"
+    delta = sc["delta"]
+    delta_txt = f"+{delta:g}" if delta > 0 else f"{delta:g}"
+    gates_line = " · ".join(
+        f"{gid} {gates['before'].get(gid, 'unverified').upper()}→{gates['after'].get(gid, 'unverified').upper()}"
+        for gid in ("G1", "G2", "G3", "G4")
+    )
+    fraction = ea["deterministic_fraction"]
+    fraction_txt = "—" if fraction is None else f"{fraction:g}"
+
+    print("")
+    print(f"gaji-critic {__version__} · compare · {result['mode']} mode")
+    print(
+        f"Before: {sc['before']:g} / {sc['deterministic_max']:g} ({sc['before_percent']}% · grade {sc['before_grade']}) — {before_verdict}"
+    )
+    print(
+        f"After:  {sc['after']:g} / {sc['deterministic_max']:g} ({sc['after_percent']}% · grade {sc['after_grade']}) — {after_verdict}"
+    )
+    print(f"Delta:  {delta_txt}")
+    print(
+        f"Unmeasured (manual/VLM): {sc['unmeasured_points']:g} of {sc['rubric_total']} rubric points — "
+        "not scored by the tool"
+    )
+    print(
+        f"Slop:   resolved {len(slop['resolved_ids'])} ({', '.join(slop['resolved_ids']) or 'none'}) · "
+        f"new {len(slop['new_ids'])} ({', '.join(slop['new_ids']) or 'none'}) · "
+        f"unchanged {len(slop['unchanged_ids'])} ({', '.join(slop['unchanged_ids']) or 'none'})"
+    )
+    print(f"Gates:  {gates_line}")
+    print(f"G3 Locked elements: {g3['status'].upper()} — {g3['message']}")
+    for v in g3["violations"][:5]:
+        print(f"  - {v['selector']}: {v['message']}")
+    print(
+        f"Edit accuracy (deterministic): {fraction_txt} · locks {g3['preserved_selectors']}/{len(g3['locked_selectors'])} preserved"
+        f" · slop resolved {len(slop['resolved_ids'])}/{slop['before_count']} · new {len(slop['new_ids'])}"
+    )
+    verdict = "PASS" if result["passed"] else "FAIL"
+    print(f"Result: {verdict} (exit code {result['exit_code']})")
+    return int(result["exit_code"])
+
+
 def _run_rubric(args: argparse.Namespace) -> int:
     rubric = load_rubric()
     if args.json:
@@ -204,6 +288,35 @@ def build_parser() -> argparse.ArgumentParser:
     audit.add_argument("--shots-dir", help="Save clean PNG screenshots per viewport (DOM mode only)")
     audit.add_argument("--no-screenshots", action="store_true", help="Skip screenshots in DOM mode")
     audit.set_defaults(func=_run_audit)
+
+    compare = sub.add_parser(
+        "compare",
+        help="Compare before/after UI and enforce G3 locked-element preservation",
+        description=(
+            "Audit a before/after pair and compare deterministic scores, AI-slop signals and gates. "
+            "G3 checks every selector in --lock on both targets (text, attributes/class and, in DOM mode, "
+            "computed styles and box diff) and fails on any unexpected mutation. With no --lock, G3 stays "
+            "unverified (never auto-passed). Exit 0 when G3 passes or is unverified with no gate regressions; "
+            "exit 1 when a locked selector is violated or a gate newly fails."
+        ),
+    )
+    compare.add_argument("before", help="Original HTML file path or URL")
+    compare.add_argument("after", help="Edited HTML file path or URL")
+    compare.add_argument(
+        "--lock",
+        action="append",
+        default=None,
+        help='Comma-separated locked CSS selectors (e.g. ".brand-logo,.primary-cta"); repeatable',
+    )
+    compare.add_argument(
+        "--viewports",
+        type=_parse_viewports,
+        default=None,
+        help="Comma-separated viewport widths for DOM mode (default: 390,1280)",
+    )
+    compare.add_argument("--static", action="store_true", help="Force the zero-browser static analyzer")
+    compare.add_argument("--json-out", help="Write the JSON comparison to this path")
+    compare.set_defaults(func=_run_compare)
 
     rubric = sub.add_parser("rubric", help="Print the bundled rubric summary (or full JSON)")
     rubric.add_argument("--json", action="store_true", help="Print the full rubric JSON")
