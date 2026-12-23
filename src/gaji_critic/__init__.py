@@ -2,14 +2,15 @@
 
 Public API::
 
-    from gaji_critic import audit_file, score_report
+    from gaji_critic import audit_file, compare_ui, score_report
     findings = audit_file("examples/good-editorial/index.html")   # static
     report = score_report(findings, target="examples/good-editorial/index.html")
+    cmp = compare_ui("before.html", "after.html", locked_selectors=[".brand-logo"])
 """
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from .audit_html import (  # noqa: E402
     Evidence,
@@ -18,6 +19,7 @@ from .audit_html import (  # noqa: E402
     audit_html_source,
     audit_url_static,
 )
+from .compare import audit_target, compare_ui  # noqa: E402
 from .scorer import evaluate_gates, load_rubric, score_findings  # noqa: E402
 
 
@@ -44,7 +46,9 @@ __all__ = [
     "audit_file",
     "audit_html_file",
     "audit_html_source",
+    "audit_target",
     "audit_url_static",
+    "compare_ui",
     "evaluate_gates",
     "load_rubric",
     "score_findings",

@@ -243,6 +243,8 @@ class Findings:
     notes: list[str] = field(default_factory=list)
     screenshots: list[dict] = field(default_factory=list)
     gate_data: dict = field(default_factory=dict)
+    # internal only (never serialized): viewport -> StyledNode list, filled when a caller asks for lock checks
+    collected_nodes: dict = field(default_factory=dict)
 
     def add(
         self,

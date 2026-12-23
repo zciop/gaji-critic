@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "gaji-critic"
-version = "0.1.0"
-description = "Open-source design critic & Korean/English UI slop audit CLI (100-point rubric + Playwright DOM audit)"
+version = "0.2.0"
+description = "Open-source design critic & Korean/English UI slop audit CLI (100-point rubric, Playwright DOM audit, before/after compare with brand locks, optional MCP server)"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -19,6 +19,7 @@ keywords = [
     "wcag",
     "playwright",
     "rubric",
+    "mcp",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -36,6 +37,7 @@ dependencies = []
 
 [project.optional-dependencies]
 playwright = ["playwright>=1.40"]
+mcp = ["mcp>=1.30,<3"]
 dev = ["pytest>=8", "ruff>=0.5"]
 
 [project.urls]
@@ -45,6 +47,7 @@ Issues = "https://github.com/zciop/gaji-critic/issues"
 
 [project.scripts]
 gaji-critic = "gaji_critic.cli:main"
+gaji-critic-mcp = "gaji_critic.mcp_server:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/gaji_critic"]
@@ -56,6 +59,7 @@ include = [
   "/examples",
   "/README.md",
   "/README.ko.md",
+  "/mcp.config.example.json",
   "/LICENSE",
   "/pyproject.toml",
 ]

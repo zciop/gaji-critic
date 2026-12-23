@@ -1,11 +1,12 @@
 # gaji-critic
 
-**Open-source design critic & Korean/English UI slop audit CLI** — a deterministic 100-point rubric, four mandatory Pass/Fail gates and ten AI-slop signals, measured from real HTML/CSS and a real Chromium render.
+**Open-source design critic & Korean/English UI slop audit CLI** — a deterministic 100-point rubric, four mandatory Pass/Fail gates and ten AI-slop signals, measured from real HTML/CSS and a real Chromium render. **v0.2** adds a before/after `compare` command with **Brand Lock preservation (G3)** and an optional read-only **MCP server** (`audit_ui`, `compare_ui`).
 
 [![CI](https://github.com/zciop/gaji-critic/actions/workflows/ci.yml/badge.svg)](https://github.com/zciop/gaji-critic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-black.svg)](pyproject.toml)
 [![Playwright optional](https://img.shields.io/badge/Playwright-optional-black.svg)](https://playwright.dev/python/)
+[![MCP optional](https://img.shields.io/badge/MCP-optional-black.svg)](src/gaji_critic/mcp_server.py)
 [![한국어](https://img.shields.io/badge/README-한국어-black.svg)](README.ko.md)
 
 > Generation is solved. Taste, Korean typography, and honest measurement are not.
@@ -33,6 +34,7 @@ git clone https://github.com/zciop/gaji-critic.git
 cd gaji-critic
 pip install -e .                 # zero dependencies (static analyzer + CLI)
 pip install -e ".[playwright]"   # adds real Chromium rendering (DOM mode)
+pip install -e ".[mcp]"          # optional: stdio MCP server for Claude Code / Cursor (mcp>=1.30,<3)
 python -m playwright install chromium
 pip install -e ".[dev]"          # pytest + ruff
 ```
@@ -50,6 +52,13 @@ gaji-critic audit examples/good-editorial/index.html --static --md-out report.md
 
 # URL target, custom viewports, optional brief keywords
 gaji-critic audit https://example.com --viewports 390,1280 --brief brief.json --out report.html
+
+# before/after comparison with locked brand selectors (G3) + resolved/new slop diff
+gaji-critic compare before.html after.html --lock ".brand-logo,.primary-cta" --json-out compare.json
+
+# optional read-only MCP server over stdio (needs the [mcp] extra)
+gaji-critic-mcp
+# or without installing: uv run --with mcp --with-editable . python -m gaji_critic.mcp_server
 ```
 
 ### CLI
@@ -59,6 +68,10 @@ gaji-critic audit <url_or_file>
     [--viewports 390,768,1280] [--out report.html] [--json-out report.json]
     [--md-out report.md] [--static] [--brief brief.json]
     [--shots-dir DIR] [--no-screenshots]
+
+gaji-critic compare <before> <after>
+    [--lock ".brand-logo,.primary-cta"] [--viewports 390,1280]
+    [--static] [--json-out compare.json]
 
 gaji-critic rubric [--json]      # print the bundled rubric summary / full JSON
 gaji-critic --version
@@ -71,7 +84,8 @@ gaji-critic --version
 | `dom` (default when Playwright is installed) | Renders the target in headless Chromium at every requested viewport | Computed styles, real geometry (overflow, touch targets, chip line boxes), contrast against the true background, console errors, overlap hit-testing, font loading, annotated screenshots |
 | `static` (`--static`, or automatic fallback) | Parses HTML + embedded CSS with the standard library only | The same page-level detectors from an approximated CSS cascade; geometry checks degrade to documented heuristics |
 
-**Exit codes** — `0` all measured gates pass · `1` at least one mandatory gate failed · `2` usage / target error.
+**Exit codes** — `audit`: `0` all measured gates pass · `1` at least one mandatory gate failed · `2` usage / target error.
+**Exit codes** — `compare`: `0` G3 passed, or G3 is `unverified` (no `--lock` given) and no gate regressed · `1` any locked selector was violated or a gate newly fails compared with `before` · `2` usage / target error.
 
 ---
 
@@ -81,7 +95,7 @@ Static audit of the two shipped examples (`--static`, no browser):
 
 ```text
 $ gaji-critic audit examples/good-editorial/index.html --static
-gaji-critic 0.1.0 · static mode · examples/good-editorial/index.html
+gaji-critic 0.2.0 · static mode · examples/good-editorial/index.html
 Deterministic score: 59 / 59 (100.0% · grade A+)
 Unmeasured (manual/VLM): 41 of 100 rubric points — not scored by the tool
 Gates:  G1 PASS  G2 PASS  G3 UNVERIFIED  G4 UNVERIFIED
@@ -89,12 +103,24 @@ AI Slop: 0/10 detected (none)
 Result: PASS (exit code 0)
 
 $ gaji-critic audit examples/sloppy-dashboard/index.html --static
-gaji-critic 0.1.0 · static mode · examples/sloppy-dashboard/index.html
+gaji-critic 0.2.0 · static mode · examples/sloppy-dashboard/index.html
 Deterministic score: 12.73 / 59 (21.6% · grade F)
 Unmeasured (manual/VLM): 41 of 100 rubric points — not scored by the tool
 Gates:  G1 FAIL  G2 FAIL  G3 UNVERIFIED  G4 UNVERIFIED
 AI Slop: 10/10 detected (S01, S02, S03, S04, S05, S06, S07, S08, S09, S10)
 Result: FAIL (exit code 1)
+
+$ gaji-critic compare examples/sloppy-dashboard/index.html examples/good-editorial/index.html --static
+gaji-critic 0.2.0 · compare · static mode
+Before: 12.73 / 59 (21.6% · grade F) — FAIL
+After:  59 / 59 (100.0% · grade A+) — PASS
+Delta:  +46.27
+Unmeasured (manual/VLM): 41 of 100 rubric points — not scored by the tool
+Slop:   resolved 10 (S01, S02, S03, S04, S05, S06, S07, S08, S09, S10) · new 0 (none) · unchanged 0 (none)
+Gates:  G1 FAIL→PASS · G2 FAIL→PASS · G3 UNVERIFIED→UNVERIFIED · G4 UNVERIFIED→UNVERIFIED
+G3 Locked elements: UNVERIFIED — No locked_selectors were provided — G3 stays unverified (never auto-passed).
+Edit accuracy (deterministic): 1 · locks 0/0 preserved · slop resolved 10/10 · new 0
+Result: PASS (exit code 0)
 ```
 
 Real Chromium render (`dom` mode, 390 / 768 / 1280px):
@@ -125,6 +151,63 @@ AI Slop S08 — 4 competing CTA controls inside the hero                        
 AI Slop S09 — 23 text element(s) below 3.0:1 contrast                          selector: div.logo
 AI Slop S10 — Image distorted: intrinsic 120x120 rendered 360x90 without object-fit   selector: img.thumb
 ```
+
+---
+
+## Before/After comparison & Brand Lock (G3) — `compare` / `compare_ui`
+
+A single-page audit cannot know whether an edit broke the brand. `gaji-critic compare <before> <after>` audits both targets with the same rubric and adds:
+
+- **Score delta** — `before_score`, `after_score`, `delta` (deterministic points out of **59**; the remaining **41** manual/VLM points stay `unmeasured` for both targets).
+- **Slop diff** — `resolved_ids`, `new_ids`, `unchanged_ids` (with names, severity and fix hints for each signal).
+- **G3 — Locked elements preserved** — for every selector passed via `--lock` (e.g. `.brand-logo,.primary-cta`), both documents are searched and compared:
+  - **static mode** (`--static`): tag, attributes (`class`, `href`, `src`, `alt`, `role`, `aria-*`, `style`, `data-*`), text content and the whole subtree (so an `<svg>` path or nested label change is caught too).
+  - **DOM mode** (default when Playwright is installed, viewports 390/1280 by default): the above plus key **computed styles** (colour, background, font, line-height, borders, radius, shadow, display, opacity, padding, …) and a **geometry/box diff** (`dx/dy/dw/dh`; flagged when position moves > 24px or the box changes > max(4px, 5%)).
+  - Any unexpected mutation → `G3 status: "fail"` with exact `diffs[]` evidence (kind, path, before, after). A selector absent from `before` stays `unverified`; a locked element removed in `after` fails with `missing_after`; a changed match count fails with `match_count`.
+  - **No `--lock` → G3 stays `unverified`** (never auto-passed, never reported as `pass`).
+- **Gate diff** — `gates.regressed` lists gates that newly fail compared with `before` (e.g. `pass → fail` or `unverified → fail`); `gates.improved` lists `fail → pass`.
+- **Edit accuracy (honest, deterministic)** — `deterministic_fraction = (preserved locked selectors + resolved slop signals) / (locked selectors + before slop signals + new slop signals)`, with its components spelled out. Whether the edit matches the human brief/feedback is **subjective** and stays `unmeasured`; the rubric's 8 manual edit-accuracy points are never auto-awarded.
+
+```bash
+gaji-critic compare before.html after.html --lock ".brand-logo,.primary-cta" --json-out compare.json
+# Playwright DOM mode is used automatically when installed; force the zero-browser analyzer with --static
+gaji-critic compare before.html after.html --lock ".brand-logo" --static
+```
+
+---
+
+## MCP server (optional, v0.2)
+
+The optional `[mcp]` extra exposes two read-only tools over **stdio** — no HTTP listener, no paid API calls, no outbound telemetry. The core install stays zero-dependency; the SDK is imported lazily and both **mcp v2 (`MCPServer`)** and **mcp v1 (`FastMCP`)** are supported (`mcp>=1.30,<3`).
+
+```bash
+pip install -e ".[mcp]"
+gaji-critic-mcp                      # stdio server, or: python -m gaji_critic.mcp_server
+# zero-install style:
+uv run --with "mcp>=1.30,<3" --with-editable . python -m gaji_critic.mcp_server
+```
+
+Copy `mcp.config.example.json` to `.mcp.json` (Claude Code) or `.cursor/mcp.json` (Cursor). It launches `uv run --with mcp --with-editable . python -m gaji_critic.mcp_server` from the gaji-critic checkout; for a global install use `"command": "gaji-critic-mcp"`.
+
+| Tool | Arguments | Returns (lean structured JSON) |
+| --- | --- | --- |
+| `audit_ui` | `target: str`, `viewports: list[int] = [390, 1280]`, `static: bool = False` | `score` (earned / 59, grade, 41 unmeasured), `passed`, `gates` with check status/messages, `slop` IDs + signal hits with CSS selectors and fix hints, `selector_evidence`, `fix_plan` |
+| `compare_ui` | `before: str`, `after: str`, `locked_selectors: list[str] = []`, `viewports: list[int] = [390, 1280]`, `static: bool = False` | `before_score` / `after_score` / `delta`, `slop` resolved/new/unchanged, `gates` diff, `g3` status with per-selector checks and exact `diffs` (violations), `edit_accuracy` |
+
+- DOM mode is used when Playwright Chromium is available (`pip install -e ".[mcp,playwright]" && python -m playwright install chromium`); otherwise the tools fall back to static analysis and say so.
+- Manual/VLM criteria are reported as `unmeasured` — the MCP tools never invent subjective scores.
+- No files are written and nothing is sent anywhere except loading the target the caller explicitly passes.
+
+---
+
+## How gaji-critic pairs with other design tools and skills
+
+`gaji-critic` is a **measurement layer**, not a UI generator. It does not restyle or write pages, and it does not compete with design-direction or polish tools:
+
+- Design skills such as **frontend-design**, **impeccable**, or **ui-ux-pro-max** focus on generating or refining a design direction, running polish passes, or supplying domain UI pattern guidance.
+- `gaji-critic` audits the HTML/CSS/DOM that results: a deterministic, open rubric, KO/EN typography checks, named AI-slop signals with selectors, and — between an edit and its result — `compare_ui` with **G3 brand locks** so a polish pass cannot silently change a locked logo or CTA.
+- A practical loop: *generate/refine with your design tool → audit with `audit_ui` → fix the listed selectors → compare before/after with `compare_ui` → gate the edit in CI on exit code `1`.*
+- No affiliation or endorsement is implied; each project keeps its own license and scope. `gaji-critic` stays neutral and reports `unmeasured` for anything it cannot measure objectively.
 
 ---
 
@@ -183,7 +266,7 @@ Each category splits into **auto** (deterministic, scored by the tool) and **man
 | --- | --- |
 | **G1 Accessibility (WCAG AA)** | text contrast 4.5:1 (large 3:1) against the true composited background · `:focus` / `:focus-visible` styles · `img alt` · form labels |
 | **G2 Core function** | broken images · empty `href="#"` / dangling fragments · console/page errors (DOM) · clickable controls blocked by overlap (DOM) |
-| **G3 Locked elements preserved** | locked logo/colour/copy unchanged between before and after — **requires a before/after pair; reported `unverified` in v0.1 (compare_ui lands in v0.2)** |
+| **G3 Locked elements preserved** | locked logo/colour/copy unchanged between before and after — **measured by `gaji-critic compare` / `compare_ui`** with `--lock` selectors; a single-page `audit` reports it `unverified` |
 | **G4 Real rendering** | actually rendered in Chromium at ≥2 viewports including 390px and 1280px — `unverified` in static mode |
 
 ### AI Slop signals (S01–S10)
@@ -209,13 +292,14 @@ Each category splits into **auto** (deterministic, scored by the tool) and **man
 - **Measured vs unmeasured is explicit.** `score.deterministic_max = 59`, `score.unmeasured_points = 41`, `score.honesty_note` states the coverage. A "100%" deterministic score means 59 of 59 *measurable* points, not a claim that the page is a 100/100 design.
 - **Static heuristics are labelled.** `--static` documents that geometry checks are heuristic; `notes[]` in the report repeats it.
 - **Gates say when they could not be measured.** `unverified` ≠ `pass`; the report lists `unverified_gates` separately from `failed_gates`.
-- **Edit accuracy (8 pts) and locked-element preservation (G3)** are *not* guessed on a single page — they need before/after pairs (v0.2 `compare_ui`).
+- **Edit accuracy (8 pts) and locked-element preservation (G3)** are *not* guessed on a single page — they need a before/after pair: `gaji-critic compare --lock ...` / `compare_ui` computes the deterministic part (preserved locks + resolved slop) and leaves the subjective feedback match `unmeasured`.
 
 ## Report formats
 
 - **JSON** (`--json-out`) — `score`, `gates[]` with per-check evidence, `categories[]`, `rules[]`, `slop.signals[]`, `fix_plan[]`, `unmeasured[]`, `evidence[]`, `notes[]`, `screenshots[]` (metadata; data URIs only in HTML).
 - **HTML** (`--out`) — standalone editorial-style visual report: score panel, gate cards, slop grid, category bars, annotated screenshots with red boxes on offending elements (DOM mode), fix plan and full rule detail.
 - **Markdown** (`--md-out`) — the same content for pull requests and terminals.
+- **Compare JSON** (`gaji-critic compare --json-out`) — `before_score` / `after_score` / `delta`, `slop` resolved/new/unchanged, `gates` diff, `g3` checks with diffs, `edit_accuracy`, plus `before_summary` / `after_summary`.
 
 ## Development
 
@@ -228,12 +312,12 @@ python -m playwright install chromium
 gaji-critic audit examples/sloppy-dashboard/index.html --json-out /tmp/sloppy.json ; echo "exit=$?"
 ```
 
-Tests cover: rubric arithmetic and schema, deterministic scoring, gate pass/fail, `keep-all` dependence on CSS, contrast math, brief keywords, CLI JSON/HTML/Markdown output and exit codes. CI runs `ruff`, `pytest` (Python 3.11 / 3.12) and audit smoke checks on both examples, plus a Playwright DOM smoke job.
+Tests cover: rubric arithmetic and schema, deterministic scoring, gate pass/fail, `keep-all` dependence on CSS, contrast math, brief keywords, CLI JSON/HTML/Markdown output and exit codes, `compare_ui` (score delta, slop diff, G3 pass/fail/unverified, gate regression, edit-accuracy fraction, DOM signature logic) and the MCP server (tool schemas, lean output, optional SDK build and real stdio handshake). CI runs `ruff`, `pytest` (Python 3.11 / 3.12) and audit smoke checks on both examples, plus a Playwright DOM smoke job. The MCP tests run when `mcp` is installed (`uv run --with "mcp>=1.30,<3" --with pytest --with-editable . python -m pytest -q`) and are skipped otherwise.
 
 ## Roadmap
 
-- **v0.1 (this release)** — rubric v1 JSON · static HTML/CSS analyzer · Playwright DOM analyzer (390/768/1280) · KO/EN typography checks · CLI · Markdown / JSON / HTML reports · CI.
-- **v0.2** — `mcp_server.py` (`audit_ui`, `compare_ui`) for Claude Code / Cursor · before/after comparison with locked selectors (G3 + edit accuracy) · GitHub Action template.
+- **v0.1** — rubric v1 JSON · static HTML/CSS analyzer · Playwright DOM analyzer (390/768/1280) · KO/EN typography checks · CLI · Markdown / JSON / HTML reports · CI.
+- **v0.2 (this release)** — `compare` / `compare_ui` before/after comparison with locked selectors (**G3** + honest edit-accuracy summary) · optional read-only `mcp_server.py` (`audit_ui`, `compare_ui`; mcp v1/v2, stdio) · `mcp.config.example.json` · companion note for `frontend-design` / `impeccable` / `ui-ux-pro-max`.
 - **v0.3** — blind expert-agreement study on 30–50 labelled pages; publish agreement rate against the deterministic rubric.
 
 ## License

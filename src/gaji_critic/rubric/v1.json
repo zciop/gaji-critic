@@ -440,10 +440,10 @@
           "points": 8,
           "title_en": "Before/after accuracy & locked-element preservation",
           "title_ko": "전/후 반영 정확도·잠금 요소 보존",
-          "description_en": "Requires a before/after pair and locked selectors — not measurable in a single-page audit (compare_ui lands in v0.2).",
-          "description_ko": "전/후 쌍과 잠금 선택자가 있어야 측정할 수 있어 단일 페이지 감사에서는 측정하지 않습니다(compare_ui는 v0.2).",
-          "fix_en": "Run a before/after comparison (planned for v0.2).",
-          "fix_ko": "전/후 비교(compare_ui, v0.2 예정)로 측정하세요.",
+          "description_en": "Requires a before/after pair and locked selectors — not measurable in a single-page audit; measured by gaji-critic compare / compare_ui.",
+          "description_ko": "전/후 쌍과 잠금 선택자가 있어야 측정할 수 있어 단일 페이지 감사에서는 측정하지 않습니다(gaji-critic compare / compare_ui로 측정).",
+          "fix_en": "Run a before/after comparison: gaji-critic compare before.html after.html --lock \".brand-logo\" (or compare_ui).",
+          "fix_ko": "전/후 비교를 실행하세요: gaji-critic compare before.html after.html --lock \".brand-logo\" (또는 compare_ui).",
           "slop": [],
           "basis": "manual"
         }
