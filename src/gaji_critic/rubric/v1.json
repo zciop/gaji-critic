@@ -1,0 +1,691 @@
+{
+  "schema_version": "1.0",
+  "id": "gaji-critic-rubric-v1",
+  "version": "1.0",
+  "total_points": 100,
+  "scoring_note": "Only deterministic (auto) rules are scored by the tool. Manual rules require a designer or a VLM critic and are reported as unmeasured; they are never filled in with guesses. auto_points and manual_points of every category sum to its points, and all categories sum to 100.",
+  "categories": [
+    {
+      "id": "visual_finish",
+      "name_en": "Visual finish",
+      "name_ko": "시각 완성도",
+      "points": 15,
+      "auto_points": 8,
+      "manual_points": 7,
+      "rules": [
+        {
+          "id": "VF-01",
+          "mode": "auto",
+          "points": 3,
+          "title_en": "Image integrity & aspect ratio",
+          "title_ko": "이미지 무결성·비율",
+          "description_en": "Broken or empty image sources, missing intrinsic dimensions, and images stretched without object-fit.",
+          "description_ko": "빈 src·깨진 이미지, 원본 크기 미지정, object-fit 없이 늘어나거나 찌그러진 이미지.",
+          "fix_en": "Set width, height and object-fit (cover/contain) on every img and use a real image source.",
+          "fix_ko": "모든 img에 원본 비율에 맞는 width·height와 object-fit(cover/contain)을 지정하고 실제 소스를 넣으세요.",
+          "slop": ["S10"],
+          "basis": "static+dom"
+        },
+        {
+          "id": "VF-02",
+          "mode": "auto",
+          "points": 3,
+          "title_en": "Border & shadow over-nesting",
+          "title_ko": "테두리·그림자 중첩",
+          "description_en": "Card-in-card frames and three-deep bordered boxes that make a UI read like a ledger.",
+          "description_ko": "카드 안 카드, 3중으로 겹친 사각 테두리처럼 장부·대시보드처럼 보이게 하는 중첩 괘선.",
+          "fix_en": "Keep one frame per surface; separate groups with spacing or a single hairline instead of nested borders.",
+          "fix_ko": "표면마다 테두리는 한 겹만 두고, 그룹 구분은 여백이나 단일 헤어라인으로 해결하세요.",
+          "slop": ["S03"],
+          "basis": "static+dom"
+        },
+        {
+          "id": "VF-03",
+          "mode": "auto",
+          "points": 2,
+          "title_en": "Section rhythm & spacing variation",
+          "title_ko": "섹션 리듬·여백 변화",
+          "description_en": "Every section padded and sized identically, with no change of tempo between hero, body and footer.",
+          "description_ko": "모든 섹션의 패딩과 높이가 기계적으로 같아 히어로·본문·푸터 사이의 리듬이 없는 상태.",
+          "fix_en": "Vary vertical rhythm by role: a spacious hero, tighter body sections, a quiet footer.",
+          "fix_ko": "역할에 따라 세로 리듬을 달리하세요. 히어로는 넉넉하게, 본문은 촘촘하게, 푸터는 조용하게.",
+          "slop": ["S07"],
+          "basis": "static+dom"
+        },
+        {
+          "id": "VF-M1",
+          "mode": "manual",
+          "points": 7,
+          "title_en": "Composition, whitespace rhythm & overall polish",
+          "title_ko": "구도·여백 리듬·전체 완성감",
+          "description_en": "Eye flow, alignment, negative space rhythm and overall finish judged by a designer or VLM critic.",
+          "description_ko": "시선 유도, 정렬, 여백 리듬, 전체 완성감은 디자이너 또는 VLM 비평가가 판단합니다.",
+          "fix_en": "Review with a designer or VLM critic.",
+          "fix_ko": "디자이너 또는 VLM 비평가의 검토가 필요합니다.",
+          "slop": [],
+          "basis": "manual"
+        }
+      ]
+    },
+    {
+      "id": "originality_anti_slop",
+      "name_en": "Originality (Anti-Slop)",
+      "name_ko": "독창성 (Anti-Slop)",
+      "points": 12,
+      "auto_points": 8,
+      "manual_points": 4,
+      "rules": [
+        {
+          "id": "OR-01",
+          "mode": "auto",
+          "points": 3,
+          "title_en": "Generic gradient & neon glow",
+          "title_ko": "상투적 그라데이션·네온 글로우",
+          "description_en": "Purple-blue gradient fills and saturated neon box-shadow glows that read as an AI template.",
+          "description_ko": "보라-파랑 그라데이션 채움과 채도 높은 네온 글로우가 AI 템플릿 느낌을 만듭니다.",
+          "fix_en": "Pick one restrained brand color and drop the glow; use type and spacing for emphasis.",
+          "fix_ko": "절제된 브랜드 색 하나로 줄이고 글로우는 빼세요. 강조는 타이포와 여백으로 하세요.",
+          "slop": ["S06"],
+          "basis": "static+dom"
+        },
+        {
+          "id": "OR-02",
+          "mode": "auto",
+          "points": 2,
+          "title_en": "Pill badge spam",
+          "title_ko": "알약 배지 도배",
+          "description_en": "Many fully-rounded pill badges sprinkled across the page as decoration.",
+          "description_ko": "장식처럼 페이지 곳곳에 뿌려진 과도한 둥근 알약 배지.",
+          "fix_en": "Keep pills for real status labels only, a handful at most.",
+          "fix_ko": "알약 배지는 실제 상태 표시에만 소수만 남기세요.",
+          "slop": ["S06"],
+          "basis": "static+dom"
+        },
+        {
+          "id": "OR-03",
+          "mode": "auto",
+          "points": 3,
+          "title_en": "Template card-grid repetition",
+          "title_ko": "템플릿형 카드 그리드 반복",
+          "description_en": "Repeated rows of three or more identical sibling cards, the hallmark of a template landing page.",
+          "description_ko": "동일한 자식 카드 3개 이상이 한 묶음으로 반복되는 전형적인 템플릿 랜딩 구조.",
+          "fix_en": "Break the grid: use editorial rows, asymmetric blocks or vary card structure by meaning.",
+          "fix_ko": "그리드를 깨세요. 에디토리얼 행, 비대칭 블록, 의미에 따른 카드 구조 변화를 쓰세요.",
+          "slop": [],
+          "basis": "static+dom"
+        },
+        {
+          "id": "OR-M1",
+          "mode": "manual",
+          "points": 4,
+          "title_en": "Personality & anti-template feel",
+          "title_ko": "개성·탈템플릿 감각",
+          "description_en": "Whether the page feels authored rather than generated from a generic template.",
+          "description_ko": "일반 템플릿에서 찍어 낸 느낌이 아니라 누군가 쓴 화면인지 판단합니다.",
+          "fix_en": "Review with a designer or VLM critic.",
+          "fix_ko": "디자이너 또는 VLM 비평가의 검토가 필요합니다.",
+          "slop": [],
+          "basis": "manual"
+        }
+      ]
+    },
+    {
+      "id": "brand_consistency",
+      "name_en": "Brand consistency",
+      "name_ko": "브랜드 일관성",
+      "points": 12,
+      "auto_points": 6,
+      "manual_points": 6,
+      "rules": [
+        {
+          "id": "BR-01",
+          "mode": "auto",
+          "points": 3,
+          "title_en": "Palette discipline",
+          "title_ko": "팔레트 절제",
+          "description_en": "Number of distinct chromatic colors drifting beyond a disciplined palette.",
+          "description_ko": "절제된 팔레트를 벗어나 난립하는 유채색의 수.",
+          "fix_en": "Reduce chromatic colors to a small documented set and use neutrals for everything else.",
+          "fix_ko": "유채색을 문서화된 소수로 줄이고 나머지는 뉴트럴로 처리하세요.",
+          "slop": [],
+          "basis": "static+dom"
+        },
+        {
+          "id": "BR-02",
+          "mode": "auto",
+          "points": 3,
+          "title_en": "Shape & type token consistency",
+          "title_ko": "도형·폰트 토큰 일관성",
+          "description_en": "Too many distinct border radii and primary font families mixed across components.",
+          "description_ko": "컴포넌트마다 뒤섞인 과도한 border-radius 값과 대표 폰트 패밀리.",
+          "fix_en": "Define a small radius scale (2–3 steps) and at most three type families.",
+          "fix_ko": "radius 스케일을 2~3단계로 정하고 폰트 패밀리도 최대 3개로 제한하세요.",
+          "slop": [],
+          "basis": "static+dom"
+        },
+        {
+          "id": "BR-M1",
+          "mode": "manual",
+          "points": 6,
+          "title_en": "Brand voice & image tone coherence",
+          "title_ko": "브랜드 보이스·이미지 톤 일관성",
+          "description_en": "Whether voice, imagery and tone read as one brand.",
+          "description_ko": "카피 보이스, 이미지, 전체 톤이 하나의 브랜드로 읽히는지 판단합니다.",
+          "fix_en": "Review with a designer or VLM critic.",
+          "fix_ko": "디자이너 또는 VLM 비평가의 검토가 필요합니다.",
+          "slop": [],
+          "basis": "manual"
+        }
+      ]
+    },
+    {
+      "id": "typography_ko_en",
+      "name_en": "Typography (KO/EN)",
+      "name_ko": "타이포그래피 (한/영)",
+      "points": 12,
+      "auto_points": 9,
+      "manual_points": 3,
+      "rules": [
+        {
+          "id": "TY-01",
+          "mode": "auto",
+          "points": 3,
+          "title_en": "Korean word-break: keep-all",
+          "title_ko": "한글 어절 보존 (keep-all)",
+          "description_en": "Korean body text without word-break: keep-all breaks words in the middle of an eojeol.",
+          "description_ko": "한글 본문에 word-break: keep-all이 없어 어절 중간에서 단어가 찢어집니다.",
+          "fix_en": "Apply word-break: keep-all to Korean text containers and allow overflow-wrap: anywhere for long tokens.",
+          "fix_ko": "한글 텍스트 컨테이너에 word-break: keep-all을 적용하고 긴 토큰은 overflow-wrap으로 예외 처리하세요.",
+          "slop": ["S01"],
+          "basis": "static+dom"
+        },
+        {
+          "id": "TY-02",
+          "mode": "auto",
+          "points": 3,
+          "title_en": "Minimum font size & body legibility",
+          "title_ko": "최소 글자 크기·본문 가독성",
+          "description_en": "Body copy set at 10–11px or ultra-thin light gray at tiny sizes.",
+          "description_ko": "10~11px 극소형 본문, 또는 아주 작고 얇은 회색 글씨 남발.",
+          "fix_en": "Keep body copy at 14px or larger and never below 12px for any visible text.",
+          "fix_ko": "본문은 14px 이상으로 두고, 화면에 보이는 글자는 12px 밑으로 내리지 마세요.",
+          "slop": ["S04"],
+          "basis": "static+dom"
+        },
+        {
+          "id": "TY-03",
+          "mode": "auto",
+          "points": 2,
+          "title_en": "Line-height rhythm",
+          "title_ko": "행간 리듬",
+          "description_en": "Body paragraphs whose line-height falls outside the readable 1.4–1.7 band.",
+          "description_ko": "본문 문단의 행간이 읽기 좋은 1.4~1.7 범위를 벗어납니다.",
+          "fix_en": "Set body line-height between 1.5 and 1.7 (Korean benefits from the upper half).",
+          "fix_ko": "본문 행간을 1.5~1.7로 두세요. 한글은 그중 넉넉한 쪽이 좋습니다.",
+          "slop": [],
+          "basis": "static+dom"
+        },
+        {
+          "id": "TY-04",
+          "mode": "auto",
+          "points": 1,
+          "title_en": "Font stack & fallback hygiene",
+          "title_ko": "폰트 스택·폴백 위생",
+          "description_en": "Latin-first system stacks such as Arial before Malgun Gothic breaking Korean typesetting.",
+          "description_ko": "Arial이 Malgun Gothic보다 앞에 오는 식의 영문 우선 시스템 스택이 한글 조판을 깨뜨립니다.",
+          "fix_en": "Lead with a Korean web font (e.g. Pretendard, Noto Sans KR) and end with a generic family.",
+          "fix_ko": "Pretendard·Noto Sans KR 같은 한글 웹폰트를 앞에 두고 제네릭 패밀리로 끝내세요.",
+          "slop": ["S05"],
+          "basis": "static+dom"
+        },
+        {
+          "id": "TY-M1",
+          "mode": "manual",
+          "points": 3,
+          "title_en": "KO/EN mixed hierarchy & balance",
+          "title_ko": "한·영 혼용 계층감·균형",
+          "description_en": "Size balance and hierarchy between Korean and English text judged visually.",
+          "description_ko": "한글과 영문이 섞였을 때의 크기 균형과 계층감을 시각적으로 판단합니다.",
+          "fix_en": "Review with a designer or VLM critic.",
+          "fix_ko": "디자이너 또는 VLM 비평가의 검토가 필요합니다.",
+          "slop": [],
+          "basis": "manual"
+        }
+      ]
+    },
+    {
+      "id": "information_architecture",
+      "name_en": "Information architecture",
+      "name_ko": "정보구조 (IA)",
+      "points": 10,
+      "auto_points": 6,
+      "manual_points": 4,
+      "rules": [
+        {
+          "id": "IA-01",
+          "mode": "auto",
+          "points": 2,
+          "title_en": "Heading hierarchy",
+          "title_ko": "헤딩 계층",
+          "description_en": "Exactly one h1 and no skipped heading levels.",
+          "description_ko": "h1이 정확히 하나이고 건너뛴 헤딩 단계가 없어야 합니다.",
+          "fix_en": "Use one h1 and step through h2, h3, h4 in order.",
+          "fix_ko": "h1은 하나만 두고 h2, h3, h4 순서로 단계를 지키세요.",
+          "slop": [],
+          "basis": "static+dom"
+        },
+        {
+          "id": "IA-02",
+          "mode": "auto",
+          "points": 2,
+          "title_en": "Section structure & landmarks",
+          "title_ko": "섹션 구조·랜드마크",
+          "description_en": "A sane number of sections plus header, nav, main and footer landmarks.",
+          "description_ko": "적절한 수의 섹션과 header·nav·main·footer 랜드마크.",
+          "fix_en": "Group content into 2–9 sections and add semantic landmarks.",
+          "fix_ko": "콘텐츠를 2~9개 섹션으로 묶고 시맨틱 랜드마크를 넣으세요.",
+          "slop": [],
+          "basis": "static+dom"
+        },
+        {
+          "id": "IA-03",
+          "mode": "auto",
+          "points": 2,
+          "title_en": "Hero CTA competition",
+          "title_ko": "첫 화면 CTA 경합",
+          "description_en": "Three or more competing call-to-action buttons inside the hero.",
+          "description_ko": "첫 화면(Hero) 안에 3개 이상의 CTA 버튼이 경합합니다.",
+          "fix_en": "Keep one primary CTA and at most one secondary link in the hero.",
+          "fix_ko": "히어로에는 주 CTA 하나와 보조 링크 최대 하나만 남기세요.",
+          "slop": ["S08"],
+          "basis": "static+dom"
+        },
+        {
+          "id": "IA-M1",
+          "mode": "manual",
+          "points": 4,
+          "title_en": "Above-the-fold clarity",
+          "title_ko": "첫 화면 명확성",
+          "description_en": "Whether a first-time visitor understands the offer above the fold.",
+          "description_ko": "첫 화면만 보고 무엇을 제공하는지 바로 이해되는지 판단합니다.",
+          "fix_en": "Review with a designer or VLM critic.",
+          "fix_ko": "디자이너 또는 VLM 비평가의 검토가 필요합니다.",
+          "slop": [],
+          "basis": "manual"
+        }
+      ]
+    },
+    {
+      "id": "usability",
+      "name_en": "Usability",
+      "name_ko": "사용성",
+      "points": 10,
+      "auto_points": 7,
+      "manual_points": 3,
+      "rules": [
+        {
+          "id": "US-01",
+          "mode": "auto",
+          "points": 2,
+          "title_en": "Touch targets >= 44px",
+          "title_ko": "터치 타깃 44px 이상",
+          "description_en": "Buttons, inputs and navigation links smaller than a 44px touch target.",
+          "description_ko": "버튼·입력창·내비게이션 링크가 44px 터치 타깃보다 작습니다.",
+          "fix_en": "Give every interactive control a minimum 44x44px hit area.",
+          "fix_ko": "모든 상호작용 요소에 최소 44x44px의 터치 영역을 주세요.",
+          "slop": [],
+          "basis": "static+dom"
+        },
+        {
+          "id": "US-02",
+          "mode": "auto",
+          "points": 2,
+          "title_en": "Horizontal overflow & mobile fit",
+          "title_ko": "가로 오버플로·모바일 대응",
+          "description_en": "Horizontal scrolling at mobile width caused by nowrap rows or unconstrained content.",
+          "description_ko": "nowrap 행이나 폭 제한 없는 콘텐츠 때문에 모바일 폭에서 가로 스크롤이 생깁니다.",
+          "fix_en": "Let flex rows wrap and keep content within 100% width.",
+          "fix_ko": "flex 행이 줄바꿈되게 하고 콘텐츠가 100% 폭을 넘지 않게 하세요.",
+          "slop": ["S02"],
+          "basis": "static+dom"
+        },
+        {
+          "id": "US-03",
+          "mode": "auto",
+          "points": 2,
+          "title_en": "Chip & label wrapping",
+          "title_ko": "칩·라벨 꺾임",
+          "description_en": "Chips or badges forced to wrap onto two lines or clip their label at 390px.",
+          "description_ko": "390px 폭에서 칩·배지 라벨이 두 줄로 꺾이거나 잘립니다.",
+          "fix_en": "Size chips to their content with white-space: nowrap and let the row wrap.",
+          "fix_ko": "칩은 내용 폭에 맞추고 white-space: nowrap을 준 뒤 행이 줄바꿈되게 하세요.",
+          "slop": ["S02"],
+          "basis": "static+dom"
+        },
+        {
+          "id": "US-04",
+          "mode": "auto",
+          "points": 1,
+          "title_en": "Contrast legibility of secondary text",
+          "title_ko": "보조 텍스트 명도 대비",
+          "description_en": "Faint secondary copy below 3.0:1 (and any text below WCAG AA thresholds).",
+          "description_ko": "흐릿한 보조 문구가 3.0:1 미만이며 WCAG AA 기준에도 못 미칩니다.",
+          "fix_en": "Darken secondary text until it passes 4.5:1 on its background.",
+          "fix_ko": "보조 문구를 배경 대비 4.5:1을 넘길 때까지 어둡게 조정하세요.",
+          "slop": ["S09"],
+          "basis": "static+dom"
+        },
+        {
+          "id": "US-M1",
+          "mode": "manual",
+          "points": 3,
+          "title_en": "Cognitive load & action clarity",
+          "title_ko": "인지 부담·행동 유도 명확성",
+          "description_en": "Clarity of the next action and overall cognitive load.",
+          "description_ko": "다음 행동이 얼마나 명확한지, 인지 부담이 과하지 않은지 판단합니다.",
+          "fix_en": "Review with a designer or VLM critic.",
+          "fix_ko": "디자이너 또는 VLM 비평가의 검토가 필요합니다.",
+          "slop": [],
+          "basis": "manual"
+        }
+      ]
+    },
+    {
+      "id": "intent_fit",
+      "name_en": "Intent fit",
+      "name_ko": "의도 부합",
+      "points": 10,
+      "auto_points": 4,
+      "manual_points": 6,
+      "rules": [
+        {
+          "id": "IN-01",
+          "mode": "auto",
+          "points": 4,
+          "title_en": "Essential elements present",
+          "title_ko": "필수 요소 존재",
+          "description_en": "Visible h1, a main region, a primary CTA, contact/footer, plus any brief keywords passed with --brief.",
+          "description_ko": "보이는 h1, main 영역, 주 CTA, 푸터/연락처, 그리고 --brief로 넘긴 필수 키워드의 존재.",
+          "fix_en": "Add the missing essentials (title, main region, primary CTA, footer) or brief keywords.",
+          "fix_ko": "빠진 필수 요소(제목, main 영역, 주 CTA, 푸터)나 브리프 키워드를 채우세요.",
+          "slop": [],
+          "basis": "static+dom"
+        },
+        {
+          "id": "IN-M1",
+          "mode": "manual",
+          "points": 6,
+          "title_en": "Brief & mood fit",
+          "title_ko": "요청 무드·목적 적합성",
+          "description_en": "Whether the visual mood and structure match the original brief.",
+          "description_ko": "요청한 무드와 목적에 시각 톤과 구조가 맞는지 판단합니다.",
+          "fix_en": "Review with a designer or VLM critic.",
+          "fix_ko": "디자이너 또는 VLM 비평가의 검토가 필요합니다.",
+          "slop": [],
+          "basis": "manual"
+        }
+      ]
+    },
+    {
+      "id": "edit_accuracy",
+      "name_en": "Edit accuracy",
+      "name_ko": "수정 정확성",
+      "points": 8,
+      "auto_points": 0,
+      "manual_points": 8,
+      "rules": [
+        {
+          "id": "EA-M1",
+          "mode": "manual",
+          "points": 8,
+          "title_en": "Before/after accuracy & locked-element preservation",
+          "title_ko": "전/후 반영 정확도·잠금 요소 보존",
+          "description_en": "Requires a before/after pair and locked selectors — not measurable in a single-page audit (compare_ui lands in v0.2).",
+          "description_ko": "전/후 쌍과 잠금 선택자가 있어야 측정할 수 있어 단일 페이지 감사에서는 측정하지 않습니다(compare_ui는 v0.2).",
+          "fix_en": "Run a before/after comparison (planned for v0.2).",
+          "fix_ko": "전/후 비교(compare_ui, v0.2 예정)로 측정하세요.",
+          "slop": [],
+          "basis": "manual"
+        }
+      ]
+    },
+    {
+      "id": "platform_responsive",
+      "name_en": "Platform responsiveness",
+      "name_ko": "플랫폼 대응",
+      "points": 6,
+      "auto_points": 6,
+      "manual_points": 0,
+      "rules": [
+        {
+          "id": "PL-01",
+          "mode": "auto",
+          "points": 2,
+          "title_en": "Responsive breakpoints",
+          "title_ko": "반응형 브레이크포인트",
+          "description_en": "Presence of real narrow-width media queries or fluid layout rules.",
+          "description_ko": "좁은 폭을 위한 실제 미디어 쿼리 또는 유동 레이아웃 규칙의 존재.",
+          "fix_en": "Add at least two narrow-width breakpoints (tablet and phone).",
+          "fix_ko": "태블릿·폰용 좁은 폭 브레이크포인트를 최소 두 개 넣으세요.",
+          "slop": [],
+          "basis": "static"
+        },
+        {
+          "id": "PL-02",
+          "mode": "auto",
+          "points": 2,
+          "title_en": "Fixed-width layout overflow",
+          "title_ko": "고정폭 레이아웃 넘침",
+          "description_en": "Containers pinned to fixed pixel widths wider than a phone viewport, overflowing at 390/768px.",
+          "description_ko": "폰 뷰포트보다 넓은 고정 픽셀 폭에 묶여 390·768px에서 넘치는 컨테이너.",
+          "fix_en": "Replace fixed widths with max-width and percentage or grid tracks.",
+          "fix_ko": "고정 width 대신 max-width와 퍼센트·그리드 트랙을 쓰세요.",
+          "slop": ["S02"],
+          "basis": "static+dom"
+        },
+        {
+          "id": "PL-03",
+          "mode": "auto",
+          "points": 2,
+          "title_en": "Fluid media & grid",
+          "title_ko": "유동 미디어·그리드",
+          "description_en": "Viewport meta, max-width: 100% on media, and a grid/flex that can collapse on small screens.",
+          "description_ko": "뷰포트 메타, 미디어의 max-width: 100%, 작은 화면에서 접힐 수 있는 그리드·플렉스.",
+          "fix_en": "Add the viewport meta tag, img { max-width: 100%; height: auto } and wrapping flex/grid.",
+          "fix_ko": "뷰포트 메타 태그, img { max-width: 100%; height: auto }, 줄바꿈되는 flex/grid를 넣으세요.",
+          "slop": [],
+          "basis": "static+dom"
+        }
+      ]
+    },
+    {
+      "id": "file_quality",
+      "name_en": "Production file quality",
+      "name_ko": "제작 파일 품질",
+      "points": 5,
+      "auto_points": 5,
+      "manual_points": 0,
+      "rules": [
+        {
+          "id": "FQ-01",
+          "mode": "auto",
+          "points": 2,
+          "title_en": "Semantic HTML & landmarks",
+          "title_ko": "시맨틱 HTML·랜드마크",
+          "description_en": "lang, viewport meta, header/nav/main/footer and no clickable div soup.",
+          "description_ko": "lang, 뷰포트 메타, header·nav·main·footer, 그리고 클릭되는 div 남발 여부.",
+          "fix_en": "Use semantic landmarks, declare lang, and prefer button/a over clickable divs.",
+          "fix_ko": "시맨틱 랜드마크와 lang을 선언하고 클릭 가능한 div 대신 button/a를 쓰세요.",
+          "slop": [],
+          "basis": "static+dom"
+        },
+        {
+          "id": "FQ-02",
+          "mode": "auto",
+          "points": 2,
+          "title_en": "Dead CSS & duplicate rules",
+          "title_ko": "죽은 CSS·중복 규칙",
+          "description_en": "Class selectors never used in markup and the same selector declared more than once.",
+          "description_ko": "마크업에 쓰이지 않는 클래스 선택자와 같은 선택자의 반복 선언.",
+          "fix_en": "Remove unused class rules and merge duplicated selectors.",
+          "fix_ko": "사용하지 않는 클래스 규칙을 지우고 중복 선택자를 합치세요.",
+          "slop": [],
+          "basis": "static+dom"
+        },
+        {
+          "id": "FQ-03",
+          "mode": "auto",
+          "points": 1,
+          "title_en": "Markup hygiene & page weight",
+          "title_ko": "마크업 위생·페이지 용량",
+          "description_en": "Inline style soup, legacy tags, excessive line breaks or an oversized HTML document.",
+          "description_ko": "인라인 스타일 남발, 레거시 태그, 과도한 줄바꿈, 과대한 HTML 문서.",
+          "fix_en": "Move styles into the stylesheet and keep the document lean.",
+          "fix_ko": "스타일을 스타일시트로 옮기고 문서를 가볍게 유지하세요.",
+          "slop": [],
+          "basis": "static+dom"
+        }
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "G1",
+      "key": "accessibility_wcag_aa",
+      "name_en": "Accessibility (WCAG AA)",
+      "name_ko": "접근성 (WCAG AA)",
+      "description_en": "Text contrast 4.5:1 (large text 3:1), visible focus styles, img alt text, form labels.",
+      "description_ko": "본문 명도 대비 4.5:1(대형 3:1), 보이는 포커스 스타일, img alt, 폼 라벨.",
+      "checks": ["contrast_aa", "focus_visible", "img_alt", "form_labels"]
+    },
+    {
+      "id": "G2",
+      "key": "core_function",
+      "name_en": "Core function",
+      "name_ko": "핵심 기능 실행",
+      "description_en": "Zero console errors, zero broken images/links, zero clickable controls blocked by overlap.",
+      "description_ko": "콘솔 에러 0, 깨진 이미지·링크 0, 겹침으로 클릭 불가한 버튼 0.",
+      "checks": ["broken_images", "internal_links", "console_errors", "overlap"]
+    },
+    {
+      "id": "G3",
+      "key": "locked_elements_preserved",
+      "name_en": "Locked elements preserved",
+      "name_ko": "승인 요소 보존",
+      "description_en": "Locked logo, colors and copy must not change between before and after.",
+      "description_ko": "잠금(locked) 지정된 로고·컬러·카피가 전/후 비교에서 변하지 않아야 합니다.",
+      "checks": ["locked_manifest"]
+    },
+    {
+      "id": "G4",
+      "key": "real_rendering",
+      "name_en": "Real rendering",
+      "name_ko": "실제 렌더링",
+      "description_en": "Actually rendered in a browser at two or more viewports (390px and 1280px).",
+      "description_ko": "최소 두 뷰포트(390px·1280px)에서 실제 브라우저로 렌더링됐는지.",
+      "checks": ["viewports_rendered"]
+    }
+  ],
+  "slop_signals": [
+    {
+      "id": "S01",
+      "key": "word_break_keep_all",
+      "name_en": "Missing word-break: keep-all on Korean body text",
+      "name_ko": "한글 본문에 word-break: keep-all 누락",
+      "severity": "high",
+      "rules": ["TY-01"],
+      "fix_en": "Apply word-break: keep-all to Korean text containers.",
+      "fix_ko": "한글 텍스트 컨테이너에 word-break: keep-all을 적용하세요."
+    },
+    {
+      "id": "S02",
+      "key": "mobile_overflow_and_wrap",
+      "name_en": "Horizontal scroll or chip/button wrap at 390px",
+      "name_ko": "390px 가로 스크롤·칩/버튼 2줄 꺾임",
+      "severity": "high",
+      "rules": ["US-02", "US-03", "PL-02"],
+      "fix_en": "Let rows wrap, keep chips nowrap, and remove fixed widths wider than the viewport.",
+      "fix_ko": "행은 줄바꿈, 칩은 nowrap, 뷰포트보다 넓은 고정폭은 제거하세요."
+    },
+    {
+      "id": "S03",
+      "key": "nested_borders",
+      "name_en": "Card-in-card / triple nested borders",
+      "name_ko": "카드 안 카드·사각 테두리 3중 중첩",
+      "severity": "medium",
+      "rules": ["VF-02"],
+      "fix_en": "Remove nested frames; use one border per surface and spacing for grouping.",
+      "fix_ko": "중첩 괘선을 걷어내고 표면당 테두리 한 겹, 그룹은 여백으로 구분하세요."
+    },
+    {
+      "id": "S04",
+      "key": "tiny_gray_body_text",
+      "name_en": "10–11px ultra-small, ultra-thin gray body text",
+      "name_ko": "10~11px 극소형·극얇은 회색 본문 남발",
+      "severity": "high",
+      "rules": ["TY-02"],
+      "fix_en": "Raise body copy to 14px+ and stop using ultra-light weights at small sizes.",
+      "fix_ko": "본문을 14px 이상으로 올리고 작은 글씨에 초경량 굵기를 쓰지 마세요."
+    },
+    {
+      "id": "S05",
+      "key": "system_font_fallback",
+      "name_en": "System font fallback (Arial / Malgun Gothic) breaking Korean typesetting",
+      "name_ko": "시스템 폰트 폴백(Arial/Malgun Gothic 혼용)으로 깨진 조판",
+      "severity": "medium",
+      "rules": ["TY-04"],
+      "fix_en": "Lead the stack with a Korean web font and a generic fallback.",
+      "fix_ko": "폰트 스택 맨 앞에 한글 웹폰트를 두고 제네릭 폴백으로 마무리하세요."
+    },
+    {
+      "id": "S06",
+      "key": "purple_gradient_and_pills",
+      "name_en": "Meaningless purple-blue gradient + pill badge spam",
+      "name_ko": "의미 없는 보라-파랑 그라데이션 + 둥근 알약 배지 도배",
+      "severity": "medium",
+      "rules": ["OR-01", "OR-02"],
+      "fix_en": "Drop the purple gradient and keep pill badges to a minimum of real status labels.",
+      "fix_ko": "보라 그라데이션을 빼고 알약 배지는 실제 상태 표시만 소수 남기세요."
+    },
+    {
+      "id": "S07",
+      "key": "monotonous_section_rhythm",
+      "name_en": "Every section padded and sized identically",
+      "name_ko": "모든 섹션 패딩·높이가 기계적으로 동일",
+      "severity": "medium",
+      "rules": ["VF-03"],
+      "fix_en": "Give sections different vertical padding based on their role.",
+      "fix_ko": "섹션 역할에 따라 세로 패딩을 다르게 주세요."
+    },
+    {
+      "id": "S08",
+      "key": "hero_cta_competition",
+      "name_en": "Three or more competing CTAs in the hero",
+      "name_ko": "첫 화면(Hero)에 3개 이상 CTA 경합",
+      "severity": "medium",
+      "rules": ["IA-03"],
+      "fix_en": "Keep one primary CTA and at most one secondary action in the hero.",
+      "fix_ko": "히어로에는 주 CTA 하나와 보조 행동 최대 하나만 두세요."
+    },
+    {
+      "id": "S09",
+      "key": "faint_secondary_text",
+      "name_en": "Faint secondary text below 3.0:1 contrast",
+      "name_ko": "대비 3.0:1 미달의 흐릿한 보조 문구",
+      "severity": "high",
+      "rules": ["US-04"],
+      "fix_en": "Increase contrast of secondary text to at least 4.5:1.",
+      "fix_ko": "보조 문구의 명도 대비를 최소 4.5:1로 올리세요."
+    },
+    {
+      "id": "S10",
+      "key": "image_aspect_distortion",
+      "name_en": "Image aspect distortion (object-fit missing)",
+      "name_ko": "이미지 비율 왜곡(object-fit 누락)",
+      "severity": "medium",
+      "rules": ["VF-01"],
+      "fix_en": "Use object-fit: cover or contain and preserve the intrinsic aspect ratio.",
+      "fix_ko": "object-fit: cover 또는 contain을 쓰고 원본 비율을 지키세요."
+    }
+  ]
+}

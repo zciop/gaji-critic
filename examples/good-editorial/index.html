@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지음 JIEUM — 문장과 여백으로 브랜드를 짓는 편집 디자인 스튜디오</title>
+<meta name="description" content="지음은 작은 브랜드의 목소리를 찾고, 글로 쓰고, 활자로 앉히는 서울의 편집 디자인 스튜디오입니다.">
+<style>
+:root{
+  --paper:#f3efe6;
+  --paper-deep:#e7e0d2;
+  --card:#faf8f3;
+  --ink:#1a1814;
+  --ink-soft:#4a453d;
+  --muted:#5c554a;
+  --rule:#cfc7b7;
+  --accent:#a43b22;
+  --accent-ink:#fff9f1;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo",sans-serif;font-size:17px;line-height:1.68;word-break:keep-all;overflow-wrap:anywhere}
+a{color:inherit}
+img{display:block;max-width:100%;height:auto}
+.wrap{width:100%;max-width:1120px;margin:0 auto;padding:0 clamp(20px,4vw,48px)}
+
+.site-header{background:var(--paper)}
+.site-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:84px}
+.wordmark{display:inline-flex;align-items:center;gap:10px;min-height:44px;text-decoration:none;font-weight:700;font-size:19px;letter-spacing:-.01em}
+.wordmark span{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:12px;letter-spacing:.14em;color:var(--muted);font-weight:500}
+.site-nav ul{display:flex;flex-wrap:wrap;gap:clamp(14px,2.4vw,32px);list-style:none;margin:0;padding:0}
+.site-nav a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;text-decoration:none;font-size:15px;color:var(--ink-soft)}
+.site-nav a:hover{color:var(--accent)}
+
+.eyebrow{margin:0 0 18px;font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+.hero{padding:clamp(64px,10vw,120px) 0 clamp(56px,7vw,92px)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(32px,5vw,72px);align-items:end}
+.hero h1{margin:0 0 28px;font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;font-weight:600;font-size:clamp(2.5rem,6.4vw,4.9rem);line-height:1.1;letter-spacing:-.02em}
+.lead{margin:0 0 36px;max-width:30em;font-size:21px;line-height:1.62;color:var(--ink-soft)}
+.hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 26px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 26px;border:1px solid var(--accent);border-radius:2px;text-decoration:none;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.btn-primary{background:var(--accent);color:var(--accent-ink)}
+.btn-primary:hover{background:#8f321c;border-color:#8f321c}
+.link-arrow{display:inline-flex;align-items:center;min-height:44px;font-size:16px;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.link-arrow:hover{color:var(--accent)}
+.hero-figure{margin:0}
+.hero-figure svg{display:block;width:100%;height:auto}
+.hero-figure figcaption{margin-top:12px;font-size:13px;color:var(--muted)}
+
+.work{padding:clamp(56px,7.5vw,88px) 0 clamp(60px,8vw,96px);border-top:1px solid var(--rule)}
+.work-head{margin-bottom:clamp(28px,4vw,48px)}
+.work-head h2,.principles h2{margin:0;font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;font-size:clamp(1.7rem,3.4vw,2.4rem);line-height:1.25;font-weight:600;letter-spacing:-.01em}
+.work-head p{margin:10px 0 0;max-width:34em;color:var(--ink-soft);font-size:16px}
+.work-row{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(24px,4vw,56px);padding:clamp(28px,4vw,44px) 0;border-top:1px solid var(--rule);align-items:start}
+.work-row:last-child{border-bottom:1px solid var(--rule)}
+.work-thumb{margin:0}
+.work-thumb img{display:block;width:100%;height:auto;object-fit:cover;border-radius:2px}
+.work-index{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:12px;letter-spacing:.1em;color:var(--muted)}
+.work-copy h3{margin:6px 0 12px;font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;font-size:clamp(1.2rem,2.2vw,1.5rem);font-weight:600;line-height:1.35}
+.work-copy p{margin:0 0 14px;color:var(--ink-soft);font-size:16px}
+.work-meta{margin:0;font-size:13px;color:var(--muted)}
+
+.principles{padding:clamp(48px,6vw,68px) 0 clamp(52px,6.5vw,78px);border-top:1px solid var(--rule)}
+.principle-list{list-style:none;margin:clamp(24px,3vw,40px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(24px,3vw,40px)}
+.principle{padding:20px 0 0;border-top:1px solid var(--rule)}
+.principle-num{display:block;margin-bottom:10px;font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:12px;letter-spacing:.1em;color:var(--accent)}
+.principle h3{margin:0 0 10px;font-size:19px;font-weight:700;letter-spacing:-.01em}
+.principle p{margin:0;color:var(--ink-soft);font-size:16px}
+
+.letter{padding:clamp(64px,9vw,110px) 0 clamp(60px,8vw,96px);background:var(--ink);color:var(--paper)}
+.letter .eyebrow{color:#c9c0ae}
+.letter-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:clamp(28px,5vw,72px);align-items:end}
+.letter h2{margin:0 0 16px;font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;font-size:clamp(1.8rem,3.6vw,2.6rem);font-weight:600;line-height:1.25;letter-spacing:-.01em;color:var(--paper)}
+.letter p{margin:0;max-width:28em;color:#d6cdbb;font-size:17px}
+.letter-form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.field{flex:1 1 220px;min-width:0}
+.field label{display:block;margin-bottom:8px;font-size:13px;letter-spacing:.02em;color:#c9c0ae}
+.field input{width:100%;min-height:48px;padding:12px 14px;background:#25221d;border:1px solid #6a6253;border-radius:2px;color:var(--paper);font:inherit;font-size:16px}
+.field input::placeholder{color:#a79f8f}
+.field input:focus-visible{outline:2px solid var(--paper);outline-offset:2px}
+.btn-light{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;background:var(--paper);color:var(--ink);border:1px solid var(--paper);border-radius:2px;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.btn-light:focus-visible{outline:2px solid var(--paper);outline-offset:3px}
+
+.site-footer{padding:clamp(36px,5vw,52px) 0 clamp(32px,4vw,44px);border-top:1px solid var(--rule)}
+.site-footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px}
+.site-footer p{margin:0;font-size:14px;color:var(--muted)}
+.footer-nav{display:flex;flex-wrap:wrap;gap:20px;list-style:none;margin:0;padding:0}
+.footer-nav a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;font-size:14px;color:var(--ink-soft);text-decoration:none}
+.footer-nav a:hover{color:var(--accent)}
+
+@media (max-width:900px){
+  .hero-grid{grid-template-columns:1fr}
+  .work-row{grid-template-columns:1fr}
+  .principle-list{grid-template-columns:1fr;gap:0}
+  .principle{padding:18px 0 22px}
+  .letter-grid{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  body{font-size:16px}
+  .lead{font-size:19px}
+  .site-header .wrap{min-height:72px}
+  .wordmark span{display:none}
+  .site-nav ul{gap:16px}
+  .hero{padding-top:48px}
+  .work{padding-bottom:56px}
+  .letter{padding-bottom:64px}
+  .btn{width:100%;padding:0 20px}
+  .hero-actions{gap:10px}
+}
+</style>
+</head>
+<body id="top">
+<header class="site-header">
+  <div class="wrap">
+    <a class="wordmark" href="#top">지음 JIEUM <span>EDITORIAL STUDIO</span></a>
+    <nav class="site-nav" aria-label="주요 메뉴">
+      <ul>
+        <li><a href="#work">작업</a></li>
+        <li><a href="#principles">원칙</a></li>
+        <li><a href="#letter">편지</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="hero">
+    <div class="wrap">
+      <p class="eyebrow">Studio Jieum · Editorial design · Seoul</p>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h1>문장과 여백으로<br>브랜드를 짓다.</h1>
+          <p class="lead">지음은 작은 브랜드의 목소리를 찾아 글로 쓰고, 활자로 앉히는 편집 디자인 스튜디오입니다. 화려한 장식 대신 읽는 리듬을 설계합니다.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#letter">프로젝트 문의</a>
+            <a class="link-arrow" href="#work">작업 보기</a>
+          </div>
+        </div>
+        <figure class="hero-figure">
+          <svg viewBox="0 0 880 520" role="img" aria-label="여백과 활자 격자를 추상화한 편집 표지 연구">
+            <rect width="880" height="520" fill="#e7e0d2"/>
+            <g stroke="#cfc7b7" stroke-width="1">
+              <line x1="64" y1="0" x2="64" y2="520"/>
+              <line x1="216" y1="0" x2="216" y2="520"/>
+              <line x1="368" y1="0" x2="368" y2="520"/>
+              <line x1="520" y1="0" x2="520" y2="520"/>
+              <line x1="672" y1="0" x2="672" y2="520"/>
+              <line x1="816" y1="0" x2="816" y2="520"/>
+            </g>
+            <circle cx="640" cy="196" r="118" fill="#a43b22"/>
+            <g fill="#1a1814">
+              <rect x="64" y="72" width="120" height="14"/>
+              <rect x="64" y="112" width="272" height="46"/>
+              <rect x="64" y="170" width="216" height="46"/>
+              <rect x="64" y="228" width="140" height="46"/>
+              <rect x="64" y="330" width="304" height="8"/>
+              <rect x="64" y="350" width="304" height="8"/>
+              <rect x="64" y="370" width="232" height="8"/>
+              <rect x="64" y="420" width="64" height="8"/>
+              <rect x="368" y="330" width="288" height="8"/>
+              <rect x="368" y="350" width="288" height="8"/>
+              <rect x="368" y="370" width="180" height="8"/>
+              <rect x="368" y="72" width="120" height="8"/>
+            </g>
+          </svg>
+          <figcaption>《읽는 리듬》 — 표지 격자 연구, 2026</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="work" id="work">
+    <div class="wrap">
+      <div class="work-head">
+        <p class="eyebrow">Selected work</p>
+        <h2>최근 작업</h2>
+        <p>활자와 여백이 어떻게 브랜드의 말투가 되는지 보여 주는 두 편집물입니다.</p>
+      </div>
+      <div class="work-list">
+        <article class="work-row">
+          <figure class="work-thumb">
+            <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20400%22%3E%3Crect%20width%3D%22640%22%20height%3D%22400%22%20fill%3D%22%23e7e0d2%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2236%22%20height%3D%22400%22%20fill%3D%22%231a1814%22%2F%3E%3Ccircle%20cx%3D%22470%22%20cy%3D%22150%22%20r%3D%2286%22%20fill%3D%22%23a43b22%22%2F%3E%3Cg%20fill%3D%22%231a1814%22%3E%3Crect%20x%3D%2288%22%20y%3D%2272%22%20width%3D%22180%22%20height%3D%2230%22%2F%3E%3Crect%20x%3D%2288%22%20y%3D%22122%22%20width%3D%22140%22%20height%3D%2230%22%2F%3E%3Crect%20x%3D%2288%22%20y%3D%22238%22%20width%3D%22420%22%20height%3D%227%22%2F%3E%3Crect%20x%3D%2288%22%20y%3D%22256%22%20width%3D%22420%22%20height%3D%227%22%2F%3E%3Crect%20x%3D%2288%22%20y%3D%22274%22%20width%3D%22340%22%20height%3D%227%22%2F%3E%3Crect%20x%3D%2288%22%20y%3D%22310%22%20width%3D%22200%22%20height%3D%227%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" width="640" height="400" alt="월간 《천천히》 창간호 표지 — 종이 바탕 위 검정 활자와 붉은 원" loading="lazy" decoding="async">
+          </figure>
+          <div class="work-copy">
+            <span class="work-index">01 — EDITORIAL</span>
+            <h3>월간 《천천히》 창간호</h3>
+            <p>느린 생활을 다루는 독립 간행물의 판형과 조판을 설계했습니다. 두 단으로 나뉜 읽기 흐름과 넉넉한 바깥 여백이 호흡을 만듭니다.</p>
+            <p class="work-meta">에디토리얼 · 조판 설계 · 2026</p>
+          </div>
+        </article>
+        <article class="work-row">
+          <figure class="work-thumb">
+            <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20640%20400%22%3E%3Crect%20width%3D%22640%22%20height%3D%22400%22%20fill%3D%22%231f1d19%22%2F%3E%3Ccircle%20cx%3D%22160%22%20cy%3D%22200%22%20r%3D%2292%22%20fill%3D%22%23a43b22%22%2F%3E%3Cg%20fill%3D%22%23e7e0d2%22%3E%3Crect%20x%3D%22300%22%20y%3D%22108%22%20width%3D%22240%22%20height%3D%2226%22%2F%3E%3Crect%20x%3D%22300%22%20y%3D%22152%22%20width%3D%22180%22%20height%3D%2226%22%2F%3E%3Crect%20x%3D%22300%22%20y%3D%22236%22%20width%3D%22240%22%20height%3D%226%22%2F%3E%3Crect%20x%3D%22300%22%20y%3D%22252%22%20width%3D%22240%22%20height%3D%226%22%2F%3E%3Crect%20x%3D%22300%22%20y%3D%22268%22%20width%3D%22160%22%20height%3D%226%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" width="640" height="400" alt="브랜드 북 《모시》 내지 — 어두운 바탕 위 붉은 원과 밝은 활자" loading="lazy" decoding="async">
+          </figure>
+          <div class="work-copy">
+            <span class="work-index">02 — BRAND BOOK</span>
+            <h3>브랜드 북 《모시》</h3>
+            <p>한지 공방의 재료와 손을 기록한 96쪽 브랜드 북입니다. 장마다 다른 종이 톤을 쓰되 같은 격자를 지켜 시리즈의 인상을 통일했습니다.</p>
+            <p class="work-meta">브랜드 북 · 인쇄 감리 · 2025</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="principles" id="principles">
+    <div class="wrap">
+      <p class="eyebrow">How we work</p>
+      <h2>세 가지 원칙</h2>
+      <ol class="principle-list">
+        <li class="principle">
+          <span class="principle-num">01</span>
+          <h3>먼저 읽습니다</h3>
+          <p>브리프의 첫 문장보다 독자가 무엇을 알고 싶어 하는지부터 살핍니다. 읽는 순서가 정해지면 판형은 따라옵니다.</p>
+        </li>
+        <li class="principle">
+          <span class="principle-num">02</span>
+          <h3>덜어 냅니다</h3>
+          <p>강조가 모두 강조이면 아무것도 강조되지 않습니다. 한 화면에 하나의 주장만 남길 때까지 장식을 걷어 냅니다.</p>
+        </li>
+        <li class="principle">
+          <span class="principle-num">03</span>
+          <h3>인쇄해서 봅니다</h3>
+          <p>모니터의 활자는 종이 위에서 다르게 숨을 쉽니다. 최종 확인은 언제나 실제 크기로 뽑은 교정지 위에서 합니다.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="letter" id="letter">
+    <div class="wrap">
+      <div class="letter-grid">
+        <div>
+          <p class="eyebrow">Letter</p>
+          <h2>매달 한 통의 편지</h2>
+          <p>새 작업과 활자 이야기를 한 달에 한 번 보내 드립니다. 언제든 그만둘 수 있습니다.</p>
+        </div>
+        <form class="letter-form" action="#letter" method="get">
+          <div class="field">
+            <label for="email">이메일 주소</label>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required>
+          </div>
+          <button class="btn-light" type="submit">구독하기</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>© 2026 Studio Jieum · 서울 · 이 페이지는 gaji-critic의 모범 예시입니다.</p>
+    <nav aria-label="바닥글 메뉴">
+      <ul class="footer-nav">
+        <li><a href="mailto:hello@jieum.example">hello@jieum.example</a></li>
+        <li><a href="#work">작업</a></li>
+        <li><a href="#top">맨 위로</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
