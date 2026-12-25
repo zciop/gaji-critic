@@ -422,7 +422,7 @@ def test_cli_compare_sloppy_to_good_json(tmp_path):
     out = tmp_path / "compare.json"
     proc = run_cli("compare", str(SLOPPY), str(GOOD), "--static", "--json-out", str(out))
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "gaji-critic 0.2.0 · compare · static mode" in proc.stdout
+    assert "gaji-critic 0.3.0 · compare · static mode" in proc.stdout
     assert "G3 Locked elements: UNVERIFIED" in proc.stdout
     assert "Result: PASS (exit code 0)" in proc.stdout
     data = json.loads(out.read_text(encoding="utf-8"))

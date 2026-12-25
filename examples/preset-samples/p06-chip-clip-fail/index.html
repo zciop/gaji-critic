@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P-06 chip text clipping — fail fixture</title>
+<style>
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f6f5f2;color:#171512}
+  .wrap{max-width:520px;margin:24px auto;padding:0 16px}
+  h1{font-size:20px;margin:0 0 12px}
+  .chip-row{display:flex;align-items:center;gap:8px;width:150px;box-sizing:border-box}
+  .chip{display:inline-flex;align-items:center;gap:6px;min-width:0;border-radius:999px;background:#f1ede3;border:1px solid #d8d3c8;padding:4px 10px;font-size:12px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .count{flex:none;font-size:12px;font-weight:700;background:#171512;color:#fff;border-radius:999px;padding:4px 8px;white-space:nowrap}
+  :focus-visible{outline:2px solid #171512;outline-offset:2px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>P-06 chip text clipping — fail</h1>
+  <div class="chip-row">
+    <span class="chip">Answered without evidence</span>
+    <span class="count">12 / 24</span>
+  </div>
+</main>
+</body>
+</html>

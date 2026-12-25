@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P-05 single-character wrap at 390px — fail fixture</title>
+<style>
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f6f5f2;color:#171512}
+  .wrap{max-width:720px;margin:24px auto;padding:0 16px}
+  h1{font-size:20px;margin:0 0 12px;word-break:keep-all}
+  table{border-collapse:collapse}
+  th,td{border:1px solid #ddd6c8;padding:6px 4px;font-size:14px;text-align:left}
+  .narrow{width:22px;word-break:break-all}
+  .nowrap{white-space:nowrap}
+  :focus-visible{outline:2px solid #171512;outline-offset:2px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>P-05 single-character wrap at 390px — fail</h1>
+  <div class="table-scroll" style="overflow-x:auto">
+    <table>
+      <thead><tr><th class="narrow">질문유형</th><th class="narrow">결과값</th><th class="nowrap">비고</th></tr></thead>
+      <tbody>
+        <tr><td class="narrow">사실</td><td class="narrow">00</td><td class="nowrap">정상</td></tr>
+        <tr><td class="narrow">평가</td><td class="narrow">00</td><td class="nowrap">정상</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

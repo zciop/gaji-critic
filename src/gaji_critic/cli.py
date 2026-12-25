@@ -3,8 +3,11 @@
     gaji-critic audit <url_or_file> [--viewports 390,768,1280]
         [--out report.html] [--json-out report.json] [--md-out report.md]
         [--static] [--brief brief.json] [--shots-dir DIR]
+        [--preset gaji-studio] [--preset-strict]
     gaji-critic compare <before> <after> [--lock ".brand-logo,.primary-cta"]
         [--viewports 390,1280] [--static] [--json-out compare.json]
+        [--preset gaji-studio] [--preset-strict]
+    gaji-critic presets [--json]
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ from pathlib import Path
 from . import __version__
 from .audit_html import Findings, audit_html_file, audit_url_static
 from .compare import compare_ui
+from .preset import UnknownPresetError, apply_strict_preset, list_presets, load_preset
 from .reporter import render_html, render_json, render_markdown
 from .scorer import load_rubric, score_findings
 
@@ -52,7 +56,44 @@ def _load_brief(path: str | None) -> dict | None:
     return data
 
 
+def _validate_preset_args(args: argparse.Namespace) -> int | None:
+    """Return an error exit code (2) when preset arguments are invalid, else None."""
+
+    if getattr(args, "preset_strict", False) and not getattr(args, "preset", None):
+        print("gaji-critic: --preset-strict requires --preset <id> (e.g. --preset gaji-studio)", file=sys.stderr)
+        return 2
+    if getattr(args, "preset", None):
+        try:
+            load_preset(args.preset)
+        except UnknownPresetError as exc:
+            print(f"gaji-critic: {exc}", file=sys.stderr)
+            return 2
+    return None
+
+
+def _print_preset_summary(preset: dict) -> None:
+    mode_txt = "strict" if preset.get("strict") else "advisory"
+    print(f"Preset: {preset['id']} v{preset['version']} — {preset['summary']} ({mode_txt})")
+    for c in preset["checks"]:
+        if c["status"] == "fail":
+            hit = c["hits"][0] if c["hits"] else None
+            where = ""
+            if hit:
+                where = f" — {hit.get('selector')}"
+                if hit.get("viewport"):
+                    where += f" @{hit['viewport']}px"
+            print(f"  - {c['id']} {c['key']}: FAIL ×{c['hit_count']}{where}")
+        elif c["status"] == "unverified":
+            print(f"  - {c['id']} {c['key']}: UNVERIFIED (DOM-only check)")
+        else:
+            suffix = " (static heuristic)" if c.get("mode") == "static-heuristic" else ""
+            print(f"  - {c['id']} {c['key']}: pass{suffix}")
+
+
 def _run_audit(args: argparse.Namespace) -> int:
+    invalid = _validate_preset_args(args)
+    if invalid is not None:
+        return invalid
     target: str = args.target
     brief = _load_brief(args.brief)
     viewports = args.viewports if args.viewports else [390, 768, 1280]
@@ -111,7 +152,13 @@ def _run_audit(args: argparse.Namespace) -> int:
         target=target,
         mode=mode,
         viewports=used_viewports,
+        preset=args.preset,
     )
+    if report.get("preset") and args.preset_strict:
+        if apply_strict_preset(report["preset"], strict=True):
+            report["exit_code"] = 1
+            report["passed"] = False
+            report["failed_preset_checks"] = list(report["preset"].get("failed_checks", []))
 
     if args.json_out:
         out = Path(args.json_out)
@@ -150,6 +197,8 @@ def _run_audit(args: argparse.Namespace) -> int:
     )
     print(f"Gates:  {gates_line}")
     print(f"AI Slop: {report['slop']['detected_count']}/{report['slop']['total_signals']} detected ({slop_ids})")
+    if report.get("preset"):
+        _print_preset_summary(report["preset"])
     verdict = "PASS" if report["passed"] else "FAIL"
     print(f"Result: {verdict} (exit code {report['exit_code']})")
     return int(report["exit_code"])
@@ -166,6 +215,9 @@ def _parse_locks(values: list[str] | None) -> list[str]:
 
 
 def _run_compare(args: argparse.Namespace) -> int:
+    invalid = _validate_preset_args(args)
+    if invalid is not None:
+        return invalid
     locks = _parse_locks(args.lock)
     viewports = args.viewports if args.viewports else [390, 1280]
     try:
@@ -175,6 +227,8 @@ def _run_compare(args: argparse.Namespace) -> int:
             locked_selectors=locks,
             viewports=viewports,
             static=args.static,
+            preset=args.preset,
+            preset_strict=args.preset_strict,
         )
     except FileNotFoundError as exc:
         print(f"gaji-critic: {exc}", file=sys.stderr)
@@ -231,9 +285,35 @@ def _run_compare(args: argparse.Namespace) -> int:
         f"Edit accuracy (deterministic): {fraction_txt} · locks {g3['preserved_selectors']}/{len(g3['locked_selectors'])} preserved"
         f" · slop resolved {len(slop['resolved_ids'])}/{slop['before_count']} · new {len(slop['new_ids'])}"
     )
+    if result.get("preset"):
+        pr = result["preset"]
+        mode_txt = "strict" if pr.get("strict") else "advisory"
+        print(
+            f"Preset: {pr['id']} v{pr['version']} — before {pr['before_fail_count']} fail → after "
+            f"{pr['after_fail_count']} fail · resolved {len(pr['resolved_ids'])} "
+            f"({', '.join(pr['resolved_ids']) or 'none'}) · new {len(pr['new_ids'])} "
+            f"({', '.join(pr['new_ids']) or 'none'}) · unchanged {len(pr['unchanged_ids'])} "
+            f"({', '.join(pr['unchanged_ids']) or 'none'}) ({mode_txt})"
+        )
     verdict = "PASS" if result["passed"] else "FAIL"
     print(f"Result: {verdict} (exit code {result['exit_code']})")
     return int(result["exit_code"])
+
+
+def _run_presets(args: argparse.Namespace) -> int:
+    presets = list_presets()
+    if args.json:
+        print(json.dumps(presets, ensure_ascii=False, indent=2))
+        return 0
+    for preset in presets:
+        print(f"{preset['id']} v{preset.get('version', '1.0')} — {preset.get('name', preset['id'])}")
+        print(f"  checks: {len(preset['checks'])} · {preset.get('note', '')}")
+        for c in preset["checks"]:
+            modes = ", ".join(c.get("modes", []))
+            print(f"  - {c['id']} [{c.get('severity', '')}] {c['key']:<22} {c.get('title_en', '')}  ({modes})")
+    print("")
+    print("Usage: gaji-critic audit <target> --preset gaji-studio [--preset-strict]")
+    return 0
 
 
 def _run_rubric(args: argparse.Namespace) -> int:
@@ -287,6 +367,15 @@ def build_parser() -> argparse.ArgumentParser:
     audit.add_argument("--brief", help="Optional brief JSON (e.g. {\"required_keywords\": [\"요금\"]})")
     audit.add_argument("--shots-dir", help="Save clean PNG screenshots per viewport (DOM mode only)")
     audit.add_argument("--no-screenshots", action="store_true", help="Skip screenshots in DOM mode")
+    audit.add_argument(
+        "--preset",
+        help="Evaluate a bundled preset overlay (e.g. gaji-studio: P-01..P-06). Advisory unless --preset-strict",
+    )
+    audit.add_argument(
+        "--preset-strict",
+        action="store_true",
+        help="Exit 1 when any preset check fails (requires --preset). Never changes the rubric score",
+    )
     audit.set_defaults(func=_run_audit)
 
     compare = sub.add_parser(
@@ -316,7 +405,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     compare.add_argument("--static", action="store_true", help="Force the zero-browser static analyzer")
     compare.add_argument("--json-out", help="Write the JSON comparison to this path")
+    compare.add_argument(
+        "--preset",
+        help="Evaluate a bundled preset overlay on both targets (e.g. gaji-studio). Advisory unless --preset-strict",
+    )
+    compare.add_argument(
+        "--preset-strict",
+        action="store_true",
+        help="Exit 1 when a preset check fails on the after target (requires --preset)",
+    )
     compare.set_defaults(func=_run_compare)
+
+    presets = sub.add_parser("presets", help="List bundled preset overlays (e.g. gaji-studio P-01..P-06)")
+    presets.add_argument("--json", action="store_true", help="Print the full preset JSON")
+    presets.set_defaults(func=_run_presets)
 
     rubric = sub.add_parser("rubric", help="Print the bundled rubric summary (or full JSON)")
     rubric.add_argument("--json", action="store_true", help="Print the full rubric JSON")

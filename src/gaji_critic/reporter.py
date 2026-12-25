@@ -38,6 +38,54 @@ def _gate_short(report: dict) -> str:
     return " · ".join(f"{g['id']} {STATUS_LABEL.get(g['status'], g['status'])}" for g in report["gates"])
 
 
+def _preset_short(preset: dict) -> str:
+    mode = "strict" if preset.get("strict") else "advisory"
+    return f"{preset['id']} v{preset['version']} — {preset.get('summary', '')} ({mode})"
+
+
+def _preset_markdown(preset: dict) -> list[str]:
+    lines: list[str] = []
+    lines.append(f"## Preset — {_preset_short(preset)}")
+    lines.append("")
+    lines.append(
+        "- The preset is an opt-in overlay: it never changes the 100-point rubric score "
+        "(59 measured / 41 unmeasured)."
+    )
+    if preset.get("advisory"):
+        lines.append(
+            "- **Advisory run** — preset failures do not affect the exit code. "
+            "Add `--preset-strict` to fail the run on any preset failure."
+        )
+    else:
+        lines.append("- **Strict run (`--preset-strict`)** — any failing preset check exits 1.")
+    lines.append("")
+    lines.append("| Check | Status | Mode | Hits | Rule |")
+    lines.append("| --- | --- | --- | ---: | --- |")
+    for c in preset["checks"]:
+        lines.append(
+            f"| {c['id']} · `{c['key']}` | **{STATUS_LABEL.get(c['status'], c['status'])}** | "
+            f"{c.get('mode', '')} | {c.get('hit_count', 0)} | {c.get('title_en', '')} |"
+        )
+    lines.append("")
+    for c in preset["checks"]:
+        if c["status"] == "fail":
+            lines.append(f"### {c['id']} · {c['key']} — FAIL (×{c['hit_count']})")
+            lines.append("")
+            for h in c["hits"][:8]:
+                sel = f" `{h['selector']}`" if h.get("selector") else ""
+                vp = f" @{h['viewport']}px" if h.get("viewport") else ""
+                lines.append(f"- [{c.get('severity', '')}] {h['message']}{sel}{vp}")
+            if c.get("fix_hint"):
+                lines.append(f"- **Fix:** {c['fix_hint']}")
+            lines.append("")
+        elif c["status"] == "unverified":
+            lines.append(f"### {c['id']} · {c['key']} — UNVERIFIED")
+            lines.append("")
+            lines.append(f"- {c.get('message', 'DOM-only check')}")
+            lines.append("")
+    return lines
+
+
 def render_markdown(report: dict) -> str:
     lines: list[str] = []
     sc = report["score"]
@@ -78,6 +126,8 @@ def render_markdown(report: dict) -> str:
             for item in c.get("items", [])[:6]:
                 lines.append(f"  - `{json.dumps(item, ensure_ascii=False)}`")
         lines.append("")
+    if report.get("preset"):
+        lines.extend(_preset_markdown(report["preset"]))
     lines.append("## Categories")
     lines.append("")
     lines.append("| Category | Auto earned | Auto max | Manual (unmeasured) | Total |")
@@ -222,8 +272,48 @@ def _render_html_body(report: dict) -> str:
             f"<figure class='shot'><img alt='{_esc(shot['label'])} rendered page' src='{uri}'>"
             f"<figcaption><b>{_esc(shot['label'])}</b> — {_esc(marked)} element(s) marked with red boxes</figcaption></figure>"
         )
+    preset = report.get("preset")
+    off = 1 if preset else 0
+    preset_section = ""
+    if preset:
+        preset_cards = []
+        for c in preset["checks"]:
+            hits_html = ""
+            if c["hits"]:
+                hits_html = "<ul class='hits'>" + "".join(
+                    f"<li><span>{_esc(h['message'])}</span>"
+                    + (f"<code>{_esc(h['selector'])}</code>" if h.get("selector") else "")
+                    + (f"<em>@{_esc(h['viewport'])}px</em>" if h.get("viewport") else "")
+                    + "</li>"
+                    for h in c["hits"][:5]
+                ) + "</ul>"
+            status_word = STATUS_LABEL.get(c["status"], c["status"])
+            cls = "slop-card hit" if c["status"] == "fail" else "slop-card"
+            fix_html = (
+                f"<p class='ko'>fix: {_esc(c.get('fix_hint', ''))}</p>"
+                if c["status"] == "fail" and c.get("fix_hint")
+                else ""
+            )
+            msg_html = f"<p class='ko'>{_esc(c['message'])}</p>" if c.get("message") else ""
+            preset_cards.append(
+                f"<article class='{cls}'><header><span class='slop-id'>{_esc(c['id'])}</span>"
+                f"<span class='sev sev-{_esc(c.get('severity', ''))}'>{_esc(c.get('severity', ''))}</span>"
+                f"<span class='slop-state'>{_esc(status_word)}"
+                + (f" ×{c['hit_count']}" if c.get("hit_count") else "")
+                + f"</span></header><h3>{_esc(c.get('key', ''))}</h3>"
+                f"<p class='ko'>{_esc(c.get('title_en', ''))}</p>{msg_html}{hits_html}{fix_html}</article>"
+            )
+        mode_word = "strict" if preset.get("strict") else "advisory"
+        preset_section = (
+            "<section id='preset'><div class='sec-head'><span class='sec-num'>02</span>"
+            f"<h2>Preset — {_esc(preset['id'])} v{_esc(preset['version'])}</h2>"
+            f"<span class='sec-sub'>{_esc(preset.get('summary', ''))} · {mode_word} · "
+            "does not change the 100-point rubric score</span></div>"
+            f"<div class='slop-grid'>{''.join(preset_cards)}</div></section>\n\n"
+        )
+
     shots_section = (
-        "<section id='shots'><div class='sec-head'><span class='sec-num'>04</span><h2>Rendered captures</h2></div>"
+        f"<section id='shots'><div class='sec-head'><span class='sec-num'>{4 + off:02d}</span><h2>Rendered captures</h2></div>"
         + "".join(shots_html)
         + "</section>"
         if shots_html
@@ -240,7 +330,7 @@ def _render_html_body(report: dict) -> str:
             f"<p class='fix-en'>{_esc(f['fix_en'])}</p><p class='ko'>{_esc(f['fix_ko'])}</p>{sel}</li>"
         )
     fixes_section = (
-        "<section id='fixes'><div class='sec-head'><span class='sec-num'>05</span><h2>Fix plan</h2>"
+        f"<section id='fixes'><div class='sec-head'><span class='sec-num'>{5 + off:02d}</span><h2>Fix plan</h2>"
         "<span class='sec-sub'>ordered by deterministic points lost</span></div>"
         + (f"<ol class='fixes'>{''.join(fixes_html)}</ol>" if fixes_html else "<p class='empty'>No deterministic deductions. Manual/VLM review still applies.</p>")
         + "</section>"
@@ -283,13 +373,13 @@ def _render_html_body(report: dict) -> str:
   <div class="gates">{''.join(gates_html)}</div>
 </section>
 
-<section id="slop">
-  <div class="sec-head"><span class="sec-num">02</span><h2>AI Slop signals</h2><span class="sec-sub">{report['slop']['detected_count']} of {report['slop']['total_signals']} detected</span></div>
+{preset_section}<section id="slop">
+  <div class="sec-head"><span class="sec-num">{2 + off:02d}</span><h2>AI Slop signals</h2><span class="sec-sub">{report['slop']['detected_count']} of {report['slop']['total_signals']} detected</span></div>
   <div class="slop-grid">{''.join(slop_html)}</div>
 </section>
 
 <section id="categories">
-  <div class="sec-head"><span class="sec-num">03</span><h2>Rubric — 100 points</h2><span class="sec-sub">auto vs manual split</span></div>
+  <div class="sec-head"><span class="sec-num">{3 + off:02d}</span><h2>Rubric — 100 points</h2><span class="sec-sub">auto vs manual split</span></div>
   <div class="table-wrap">
   <table class="cats">
     <thead><tr><th scope="col">Category</th><th scope="col">Auto earned</th><th scope="col">Measured</th><th scope="col">Manual</th><th scope="col">Total</th></tr></thead>
@@ -303,7 +393,7 @@ def _render_html_body(report: dict) -> str:
 {fixes_section}
 
 <section id="rules">
-  <div class="sec-head"><span class="sec-num">06</span><h2>Rule detail</h2><span class="sec-sub">every deterministic deduction with its selector</span></div>
+  <div class="sec-head"><span class="sec-num">{6 + off:02d}</span><h2>Rule detail</h2><span class="sec-sub">every deterministic deduction with its selector</span></div>
   <div class="table-wrap">
   <table class="rules">
     <thead><tr><th scope="col">Rule</th><th scope="col">Title</th><th scope="col">Points</th><th scope="col">Status</th><th scope="col">Evidence</th></tr></thead>
@@ -313,7 +403,7 @@ def _render_html_body(report: dict) -> str:
 </section>
 
 <section id="notes">
-  <div class="sec-head"><span class="sec-num">07</span><h2>Notes</h2></div>
+  <div class="sec-head"><span class="sec-num">{7 + off:02d}</span><h2>Notes</h2></div>
   <ul class="notes">{notes_html}</ul>
 </section>
 </main>

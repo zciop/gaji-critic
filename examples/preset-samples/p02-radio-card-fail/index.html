@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P-02 redundant radio — fail fixture</title>
+<style>
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f6f5f2;color:#171512;word-break:keep-all}
+  .wrap{max-width:640px;margin:24px auto;padding:0 16px}
+  h1{font-size:20px;margin:0 0 12px}
+  .option-card{position:relative;display:flex;gap:12px;align-items:center;width:100%;box-sizing:border-box;background:#fff;border:1px solid #d8d3c8;border-radius:12px;padding:16px;margin-bottom:12px;cursor:pointer}
+  .option-card .dot{width:18px;height:18px;border-radius:50%;border:2px solid #8a8375;flex:none}
+  .option-card .check{width:18px;height:18px;border-radius:50%;background:#6d28d9;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;flex:none}
+  .option-card input[type=radio]{position:absolute;opacity:0;pointer-events:none}
+  .option-card strong{display:block;font-size:16px}
+  .option-card small{display:block;color:#5a5449;font-size:13px;margin-top:2px}
+  :focus-visible{outline:2px solid #171512;outline-offset:2px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>P-02 redundant radio — fail</h1>
+  <label class="option-card">
+    <input type="radio" name="mode" value="new">
+    <span class="dot"></span>
+    <span><strong>새 RAG 만들기</strong><small>빈 프로젝트에서 시작</small></span>
+  </label>
+  <label class="option-card">
+    <input type="radio" name="mode" value="existing" checked>
+    <span class="check">✓</span>
+    <span><strong>기존 RAG 진단</strong><small>만들어 둔 RAG를 평가</small></span>
+  </label>
+</main>
+</body>
+</html>

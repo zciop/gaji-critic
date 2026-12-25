@@ -20,7 +20,7 @@ from importlib import resources
 from .audit_html import Findings
 
 TOOL_NAME = "gaji-critic"
-TOOL_VERSION = "0.2.0"
+TOOL_VERSION = "0.3.0"
 REPORT_SCHEMA_VERSION = "1.0"
 RUBRIC_FILE = "v1.json"
 
@@ -227,8 +227,14 @@ def score_findings(
     target: str = "",
     mode: str | None = None,
     viewports: list[int] | None = None,
+    preset: str | None = None,
 ) -> dict:
-    """Turn raw findings into the structured, honest audit report dict."""
+    """Turn raw findings into the structured, honest audit report dict.
+
+    When ``preset`` is given (e.g. ``"gaji-studio"``), the preset overlay result is
+    attached as ``report["preset"]``. Preset checks are advisory and never change the
+    deterministic score or the gate verdict; ``--preset-strict`` is applied by the CLI.
+    """
 
     rubric = rubric or load_rubric()
     mode = mode or findings.mode
@@ -427,4 +433,8 @@ def score_findings(
             {k: v for k, v in shot.items() if k not in ("png_b64",)} for shot in findings.screenshots
         ],
     }
+    if preset:
+        from .preset import evaluate_preset
+
+        report["preset"] = evaluate_preset(preset, findings)
     return report

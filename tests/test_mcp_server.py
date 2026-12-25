@@ -28,15 +28,17 @@ SLOPPY = ROOT / "examples" / "sloppy-dashboard" / "index.html"
 
 def test_tool_function_signatures_match_contract():
     audit_sig = inspect.signature(mcp_server.audit_ui)
-    assert list(audit_sig.parameters) == ["target", "viewports", "static"]
+    assert list(audit_sig.parameters) == ["target", "viewports", "static", "preset"]
     assert audit_sig.parameters["viewports"].default is None  # None -> [390, 1280]
     assert audit_sig.parameters["static"].default is False
+    assert audit_sig.parameters["preset"].default == "gaji-studio"
 
     compare_sig = inspect.signature(mcp_server.compare_ui)
-    assert list(compare_sig.parameters) == ["before", "after", "locked_selectors", "viewports", "static"]
+    assert list(compare_sig.parameters) == ["before", "after", "locked_selectors", "viewports", "static", "preset"]
     assert compare_sig.parameters["locked_selectors"].default is None  # None -> [] -> G3 unverified
     assert compare_sig.parameters["viewports"].default is None
     assert compare_sig.parameters["static"].default is False
+    assert compare_sig.parameters["preset"].default == "gaji-studio"
     assert "compare" in (mcp_server.compare_ui.__doc__ or "").lower()
 
 

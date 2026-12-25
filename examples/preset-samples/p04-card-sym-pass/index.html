@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P-04 card padding symmetry — pass fixture</title>
+<style>
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f6f5f2;color:#171512;word-break:keep-all}
+  .wrap{max-width:560px;margin:24px auto;padding:0 16px}
+  h1{font-size:20px;margin:0 0 12px}
+  .card{width:100%;box-sizing:border-box;background:#faf7f1;border:1px solid #ddd6c8;border-radius:12px;padding:20px}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .card-title{font-size:17px;line-height:24px;font-weight:700}
+  .icon-btn{height:24px;box-sizing:border-box;padding:0 8px;border:1px solid #cfc7b7;border-radius:8px;background:#fff;font-size:12px;line-height:22px;display:inline-flex;align-items:center}
+  .card-body{margin:12px 0 0;font-size:15px;line-height:1.6}
+  :focus-visible{outline:2px solid #171512;outline-offset:2px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>P-04 card padding symmetry — pass</h1>
+  <section class="card" aria-expanded="false">
+    <div class="card-head">
+      <span class="card-title">사용자 채점 기준 대조</span>
+      <button class="icon-btn" type="button" aria-expanded="false">펼치기</button>
+    </div>
+    <p class="card-body">접힌 카드의 상·하 여백이 같고 헤더 제목과 버튼의 세로 중심이 맞습니다.</p>
+  </section>
+</main>
+</body>
+</html>

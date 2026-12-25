@@ -181,7 +181,7 @@ def _fetch_html(target: str, timeout: float = 20.0) -> str:
     return p.read_text(encoding="utf-8", errors="replace")
 
 
-def _audit_static(target: str) -> dict:
+def _audit_static(target: str, preset: str | None = None) -> dict:
     html = _fetch_html(target)
     findings = audit_html_source(html, target=target)
     report = score_findings(
@@ -190,6 +190,7 @@ def _audit_static(target: str) -> dict:
         target=target,
         mode="static",
         viewports=[],
+        preset=preset,
     )
     return {
         "target": target,
@@ -201,7 +202,7 @@ def _audit_static(target: str) -> dict:
     }
 
 
-def _audit_dom(target: str, *, viewports: list[int], collect_nodes: bool = False) -> dict:
+def _audit_dom(target: str, *, viewports: list[int], collect_nodes: bool = False, preset: str | None = None) -> dict:
     from .audit_dom import audit_dom
 
     findings = audit_dom(
@@ -217,6 +218,7 @@ def _audit_dom(target: str, *, viewports: list[int], collect_nodes: bool = False
         target=target,
         mode="dom",
         viewports=list(viewports),
+        preset=preset,
     )
     return {
         "target": target,
@@ -228,7 +230,13 @@ def _audit_dom(target: str, *, viewports: list[int], collect_nodes: bool = False
     }
 
 
-def audit_target(target: str, *, viewports: list[int] | tuple[int, ...] | None = None, static: bool = False) -> dict:
+def audit_target(
+    target: str,
+    *,
+    viewports: list[int] | tuple[int, ...] | None = None,
+    static: bool = False,
+    preset: str | None = None,
+) -> dict:
     """Audit one target (local file or URL) with DOM mode when available, else static.
 
     Returns ``{"target", "mode", "report", "notes"}``. Used by the MCP ``audit_ui``
@@ -244,7 +252,7 @@ def audit_target(target: str, *, viewports: list[int] | tuple[int, ...] | None =
 
         if playwright_available():
             try:
-                res = _audit_dom(target, viewports=vps, collect_nodes=False)
+                res = _audit_dom(target, viewports=vps, collect_nodes=False, preset=preset)
                 res["notes"] = notes + res["notes"]
                 return res
             except FileNotFoundError:
@@ -253,7 +261,7 @@ def audit_target(target: str, *, viewports: list[int] | tuple[int, ...] | None =
                 notes.append(f"DOM mode unavailable or failed ({exc}); falling back to static analysis.")
         else:
             notes.append("Playwright is not installed; running static HTML/CSS analysis.")
-    res = _audit_static(target)
+    res = _audit_static(target, preset=preset)
     res["notes"] = notes + res["notes"]
     return res
 
@@ -945,6 +953,8 @@ def compare_ui(
     locked_selectors: list[str] | tuple[str, ...] | None = None,
     viewports: tuple[int, ...] | list[int] = DEFAULT_VIEWPORTS,
     static: bool = False,
+    preset: str | None = None,
+    preset_strict: bool = False,
 ) -> dict:
     """Compare before/after UI targets and enforce G3 locked-element preservation.
 
@@ -955,6 +965,9 @@ def compare_ui(
             that must not change. Empty/omitted -> G3 stays ``unverified``.
         viewports: Viewport widths for DOM mode (default ``(390, 1280)``).
         static: Force the zero-browser static analyzer for both targets.
+        preset: Optional preset id (e.g. ``"gaji-studio"``) evaluated on both targets.
+            Preset diffs are advisory unless ``preset_strict`` is true.
+        preset_strict: When true, a failing preset check on the after target exits 1.
     """
 
     before_target = str(before)
@@ -975,8 +988,8 @@ def compare_ui(
 
         if playwright_available():
             try:
-                before_res = _audit_dom(before_target, viewports=vps, collect_nodes=bool(locks))
-                after_res = _audit_dom(after_target, viewports=vps, collect_nodes=bool(locks))
+                before_res = _audit_dom(before_target, viewports=vps, collect_nodes=bool(locks), preset=preset)
+                after_res = _audit_dom(after_target, viewports=vps, collect_nodes=bool(locks), preset=preset)
                 mode = "dom"
             except FileNotFoundError:
                 raise
@@ -995,12 +1008,25 @@ def compare_ui(
 
     if before_res is None or after_res is None:
         mode = "static"
-        before_res = _audit_static(before_target)
-        after_res = _audit_static(after_target)
+        before_res = _audit_static(before_target, preset=preset)
+        after_res = _audit_static(after_target, preset=preset)
 
     rubric = load_rubric()
     before_report = before_res["report"]
     after_report = after_res["report"]
+    preset_diff = None
+    if preset:
+        from .preset import diff_preset_results
+
+        preset_diff = diff_preset_results(
+            before_report.get("preset"), after_report.get("preset"), strict=preset_strict
+        )
+        notes.append(
+            "Preset "
+            f"'{preset}' was evaluated on both targets: {preset_diff['before_fail_count']} fail before, "
+            f"{preset_diff['after_fail_count']} fail after"
+            + (" (strict: failures exit 1)." if preset_strict else " (advisory: does not affect the exit code).")
+        )
 
     before_score = before_report["score"]["deterministic_earned"]
     after_score = after_report["score"]["deterministic_earned"]
@@ -1044,6 +1070,8 @@ def compare_ui(
     }
 
     exit_code = 1 if (g3_violated or regressed) else 0
+    if preset_diff and preset_diff.get("strict_failed"):
+        exit_code = 1
     passed = exit_code == 0
 
     edit_accuracy = _build_edit_accuracy(
@@ -1090,6 +1118,8 @@ def compare_ui(
         "after_summary": _report_summary(after_report),
         "notes": notes + list(before_res.get("notes", [])),
     }
+    if preset_diff is not None:
+        result["preset"] = preset_diff
     return result
 
 

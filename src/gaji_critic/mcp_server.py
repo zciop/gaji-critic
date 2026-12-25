@@ -34,6 +34,7 @@ from . import __version__
 from .compare import DEFAULT_VIEWPORTS
 from .compare import audit_target as _audit_target
 from .compare import compare_ui as _compare_ui_impl
+from .preset import compact_preset, load_preset
 
 SERVER_NAME = "gaji-critic"
 INSTRUCTIONS = (
@@ -42,6 +43,9 @@ INSTRUCTIONS = (
     "manual/VLM criteria are reported as unmeasured) and lists AI-slop signals with CSS selectors and fixes. "
     "compare_ui compares a before/after pair, reports the score delta, resolved/new/unchanged slop signals, "
     "and enforces G3 locked-element preservation with exact diff evidence. "
+    "Both tools also evaluate the opt-in gaji-studio preset overlay (P-01..P-06: accent stripes, redundant "
+    "radios, native file inputs, asymmetric card padding, 390px single-character wraps, clipped chips) "
+    "and return it under 'preset'. Preset checks are advisory and never change the 100-point rubric score. "
     "No paid API calls, no outbound telemetry, no file writes."
 )
 
@@ -163,6 +167,7 @@ def _lean_audit(report: dict, notes: list[str] | None = None) -> dict:
         },
         "selector_evidence": selector_evidence,
         "fix_plan": fix_plan,
+        "preset": compact_preset(report.get("preset")),
         "notes": (notes if notes is not None else report.get("notes", []))[:6],
     }
 
@@ -195,20 +200,34 @@ def _lean_compare(result: dict) -> dict:
         "passed": result["passed"],
         "exit_code": result["exit_code"],
         "honesty_note": result["honesty_note"],
+        "preset": result.get("preset"),
         "notes": result.get("notes", [])[:6],
     }
 
 
-def audit_ui(target: str, viewports: list[int] | None = None, static: bool = False) -> dict:
+def audit_ui(
+    target: str,
+    viewports: list[int] | None = None,
+    static: bool = False,
+    preset: str | None = "gaji-studio",
+) -> dict:
     """Audit one UI target (local HTML file or http(s) URL) and return lean structured JSON.
 
     Args:
         target: Local HTML file path or http(s) URL.
         viewports: Viewport widths for DOM rendering. Defaults to [390, 1280].
         static: Force zero-browser static HTML/CSS analysis (default False: DOM when Playwright is installed).
+        preset: Bundled preset overlay id evaluated on the page (default "gaji-studio" = P-01..P-06).
+            Pass None or "" to skip preset evaluation. Preset results are advisory and never change
+            the 100-point rubric score or the exit code.
     """
 
-    res = _audit_target(str(target), viewports=_normalize_viewports(viewports), static=bool(static))
+    preset_id = preset or None
+    if preset_id:
+        load_preset(preset_id)
+    res = _audit_target(
+        str(target), viewports=_normalize_viewports(viewports), static=bool(static), preset=preset_id
+    )
     return _lean_audit(res["report"], notes=res.get("notes", []))
 
 
@@ -218,6 +237,7 @@ def compare_ui(
     locked_selectors: list[str] | None = None,
     viewports: list[int] | None = None,
     static: bool = False,
+    preset: str | None = "gaji-studio",
 ) -> dict:
     """Compare a before/after UI pair: score delta, slop diff and G3 locked-selector violation report.
 
@@ -228,14 +248,20 @@ def compare_ui(
             Empty or omitted keeps G3 ``unverified`` (never auto-passed).
         viewports: Viewport widths for DOM rendering. Defaults to [390, 1280].
         static: Force zero-browser static HTML/CSS analysis for both targets.
+        preset: Bundled preset overlay id evaluated on both targets (default "gaji-studio").
+            Pass None or "" to skip. Preset results are advisory (resolved/new/unchanged lists).
     """
 
+    preset_id = preset or None
+    if preset_id:
+        load_preset(preset_id)
     result = _compare_ui_impl(
         str(before),
         str(after),
         locked_selectors=list(locked_selectors or []),
         viewports=tuple(_normalize_viewports(viewports)),
         static=bool(static),
+        preset=preset_id,
     )
     return _lean_compare(result)
 
