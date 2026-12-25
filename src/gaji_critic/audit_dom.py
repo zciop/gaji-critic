@@ -32,6 +32,9 @@ DOM_SNAPSHOT_JS = r"""
     'wordBreak', 'whiteSpace', 'letterSpacing', 'textAlign', 'display', 'visibility', 'opacity',
     'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
     'borderTopStyle', 'borderRightStyle', 'borderBottomStyle', 'borderLeftStyle',
+    'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor',
+    'marginTop', 'marginRight', 'marginBottom', 'marginLeft',
+    'alignItems', 'justifyContent', 'flexWrap', 'clipPath',
     'borderRadius', 'boxShadow', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
     'maxWidth', 'minHeight', 'width', 'height', 'overflow', 'overflowX', 'textOverflow', 'objectFit', 'position'
   ];
@@ -58,13 +61,74 @@ DOM_SNAPSHOT_JS = r"""
         lineCount = Math.max(1, tops.size);
       } catch (e) { lineCount = 1; }
     }
+    const textLines = [];
+    let textMaxRight = null;
+    if (own) {
+      try {
+        const textRects = [];
+        for (const node of el.childNodes) {
+          if (node.nodeType !== 3 || !node.textContent || !node.textContent.trim()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          for (const r of Array.from(range.getClientRects())) {
+            if (r.width > 0 && r.height > 0) textRects.push(r);
+          }
+        }
+        textRects.sort((a, b) => (a.top - b.top) || (a.left - b.left));
+        const lines = [];
+        for (const r of textRects) {
+          const cy = r.top + r.height / 2;
+          let line = null;
+          for (const l of lines) {
+            if (Math.abs(l.cy - cy) <= Math.max(2, r.height * 0.45)) { line = l; break; }
+          }
+          if (line) {
+            line.left = Math.min(line.left, r.left);
+            line.right = Math.max(line.right, r.right);
+          } else {
+            lines.push({ cy, left: r.left, right: r.right });
+          }
+        }
+        lines.sort((a, b) => a.cy - b.cy);
+        for (const l of lines) textLines.push(Math.round((l.right - l.left) * 10) / 10);
+        if (lines.length) {
+          textMaxRight = Math.round((Math.max(...lines.map(l => l.right)) - rect.left) * 10) / 10;
+        }
+      } catch (e) { /* ignore */ }
+    }
     const attrs = {};
-    for (const k of ['href', 'src', 'alt', 'type', 'role', 'aria-label', 'aria-hidden', 'for', 'lang', 'name', 'content', 'onclick', 'target']) {
+    for (const k of ['href', 'src', 'alt', 'type', 'role', 'aria-label', 'aria-hidden', 'for', 'lang', 'name', 'content', 'onclick', 'target', 'aria-expanded', 'aria-pressed', 'aria-selected', 'aria-checked', 'aria-controls', 'open', 'disabled']) {
       if (el.hasAttribute(k)) attrs[k] = el.getAttribute(k);
     }
     if (el.hasAttribute('style')) attrs.style = '';
     if (el.hasAttribute('hidden')) attrs.hidden = '';
-    const extra = { lineCount };
+    const extra = {
+      lineCount,
+      textLines,
+      textMaxRight,
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight
+    };
+    const pseudo = {};
+    for (const p of ['::before', '::after']) {
+      try {
+        const ps = getComputedStyle(el, p);
+        const content = ps.content;
+        if (!content || content === 'none' || content === 'normal') continue;
+        pseudo[p.slice(2)] = {
+          content,
+          width: ps.width,
+          height: ps.height,
+          backgroundColor: ps.backgroundColor,
+          borderRadius: ps.borderRadius,
+          display: ps.display,
+          position: ps.position
+        };
+      } catch (e) { /* ignore */ }
+    }
+    if (pseudo.before || pseudo.after) extra.pseudo = pseudo;
     const tag = el.tagName.toLowerCase();
     if (tag === 'img') {
       extra.naturalWidth = el.naturalWidth || 0;
@@ -234,6 +298,8 @@ def audit_dom(
     When ``collect_nodes`` is true, the per-viewport ``StyledNode`` snapshots are
     kept on ``findings.collected_nodes[viewport]`` so ``compare_ui`` can check
     locked selectors against computed styles and geometry. They are never serialized.
+    (Snapshots are in fact always kept in memory now, because the preset layer reads
+    them; the flag is kept for API compatibility.)
     """
 
     try:
@@ -295,8 +361,10 @@ def audit_dom(
             meta = _meta_from_snapshot(snapshot, nodes)
             fonts_status = snapshot.get("fonts_status")
             rendered.append(vp)
-            if collect_nodes:
-                findings.collected_nodes[vp] = nodes
+            # Keep the per-viewport StyledNode snapshots in memory: the preset layer
+            # (P-01..P-06) evaluates the rendered DOM at every viewport, and compare_ui
+            # needs them for locked selectors. They are never serialized.
+            findings.collected_nodes[vp] = nodes
 
             if first_snapshot is None:
                 first_snapshot = (snapshot, nodes, meta)

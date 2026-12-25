@@ -243,8 +243,11 @@ class Findings:
     notes: list[str] = field(default_factory=list)
     screenshots: list[dict] = field(default_factory=list)
     gate_data: dict = field(default_factory=dict)
-    # internal only (never serialized): viewport -> StyledNode list, filled when a caller asks for lock checks
+    # internal only (never serialized): viewport -> StyledNode list, filled by DOM audits
     collected_nodes: dict = field(default_factory=dict)
+    # internal only (never serialized): static-mode StyledNode list + meta for the preset layer
+    static_nodes: list = field(default_factory=list)
+    static_meta: dict = field(default_factory=dict)
 
     def add(
         self,
@@ -1202,12 +1205,14 @@ def _expand_declarations(decl: dict[str, str], parent_style: dict) -> dict[str, 
         for side in ("top", "right", "bottom", "left"):
             out[f"border-{side}-width"] = b["width"]
             out[f"border-{side}-style"] = b["style"]
+            out[f"border-{side}-color"] = b["color"]
     for side in ("top", "right", "bottom", "left"):
         key = f"border-{side}"
         if key in decl:
             b = _parse_border_shorthand(decl[key])
             out[f"border-{side}-width"] = b["width"]
             out[f"border-{side}-style"] = b["style"]
+            out[f"border-{side}-color"] = b["color"]
         wkey = f"border-{side}-width"
         if wkey in decl and wkey not in out:
             px = parse_px(decl[wkey], parent_fs)
@@ -1215,6 +1220,10 @@ def _expand_declarations(decl: dict[str, str], parent_style: dict) -> dict[str, 
         skey = f"border-{side}-style"
         if skey in decl and skey not in out:
             out[skey] = decl[skey]
+    if "border-color" in decl:
+        vals = _expand_four(decl["border-color"])
+        for side, v in zip(("top", "right", "bottom", "left"), vals, strict=True):
+            out[f"border-{side}-color"] = v
     if "border-width" in decl:
         vals = _expand_four(decl["border-width"])
         for side, v in zip(("top", "right", "bottom", "left"), vals, strict=True):
@@ -1392,6 +1401,10 @@ def build_static_nodes(root: HtmlNode, rules: list[CssRule]) -> list[StyledNode]
             "border-right-style",
             "border-bottom-style",
             "border-left-style",
+            "border-top-color",
+            "border-right-color",
+            "border-bottom-color",
+            "border-left-color",
             "border-radius",
             "box-shadow",
             "padding-top",
@@ -1399,6 +1412,7 @@ def build_static_nodes(root: HtmlNode, rules: list[CssRule]) -> list[StyledNode]
             "padding-bottom",
             "padding-left",
             "margin-top",
+            "margin-bottom",
             "max-width",
             "min-width",
             "width",
@@ -2613,6 +2627,8 @@ def audit_html_source(
     meta = build_meta(root, css_text, rules, media_queries, len(html.encode("utf-8")))
     meta["doctype"] = doctype
     nodes = build_static_nodes(root, rules)
+    findings.static_nodes = nodes
+    findings.static_meta = meta
     analyze_page(nodes, meta, "static", findings, viewport=None, brief=brief)
     findings.notes.append(
         "Static mode: HTML/CSS parsed without a browser; cascade is approximated from base rules and geometry checks are heuristic. Run without --static for real rendered measurements."

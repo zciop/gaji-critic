@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P-05 single-character wrap at 390px — pass fixture</title>
+<style>
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f6f5f2;color:#171512;word-break:keep-all;overflow-wrap:anywhere}
+  .wrap{max-width:720px;margin:24px auto;padding:0 16px}
+  h1{font-size:20px;margin:0 0 12px}
+  .table-scroll{overflow-x:auto}
+  table{border-collapse:collapse;min-width:max-content}
+  th,td{border:1px solid #ddd6c8;padding:8px 10px;font-size:14px;white-space:nowrap;text-align:left}
+  p{font-size:15px;line-height:1.6;margin:16px 0 0}
+  :focus-visible{outline:2px solid #171512;outline-offset:2px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>P-05 single-character wrap at 390px — pass</h1>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>질문 유형</th><th>결과</th><th>비고</th></tr></thead>
+      <tbody>
+        <tr><td>사실형 질문</td><td>0.82</td><td>정상</td></tr>
+        <tr><td>평가형 질문</td><td>0.64</td><td>정상</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>한국어 본문은 어절 단위로 줄바꿈되어 모바일 390px에서도 한 글자씩 세로로 찢어지지 않습니다.</p>
+</main>
+</body>
+</html>

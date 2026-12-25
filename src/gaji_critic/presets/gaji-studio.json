@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "id": "gaji-studio",
+  "name": "Gaji Studio preset",
+  "version": "1.0",
+  "rubric_ref": "gaji-critic-rubric-v1",
+  "note": "Opt-in overlay. Does not change the 100-point rubric or its 59 measured / 41 unmeasured split. Preset checks are advisory unless --preset-strict is passed. Each check is a deterministic measurement of rendered geometry and computed style (DOM mode) or a CSS heuristic (static mode).",
+  "checks": [
+    {
+      "id": "P-01",
+      "key": "accent_stripe",
+      "severity": "medium",
+      "title_en": "No colored accent stripe on the left or top edge",
+      "title_ko": "좌/상단 컬러 강조선 금지",
+      "modes": ["dom", "static-heuristic"],
+      "fix_en": "Replace thick left/top color bars with a tinted background, a 1px neutral hairline, or a small status dot.",
+      "fix_ko": "두꺼운 좌/상단 컬러 선 대신 틴트 배경 · 1px 뉴트럴 헤어라인 · 작은 상태 도트로 위계를 표현하세요."
+    },
+    {
+      "id": "P-02",
+      "key": "redundant_radio",
+      "severity": "medium",
+      "title_en": "No radio circle inside a card that is already the choice",
+      "title_ko": "카드 전체가 선택 버튼이면 라디오 원 버튼 제거",
+      "modes": ["dom", "static-heuristic"],
+      "fix_en": "Let the whole card be the choice: remove the radio circle and show selection with a tint, border, and a 'Recommended' badge.",
+      "fix_ko": "카드 전체가 선택 버튼입니다. 라디오 원을 빼고 틴트·보더·'추천' 배지로 선택 상태를 보여 주세요."
+    },
+    {
+      "id": "P-03",
+      "key": "native_file_input",
+      "severity": "high",
+      "title_en": "No visible native file input",
+      "title_ko": "생짜 <input type=file> 노출 금지",
+      "modes": ["dom", "static-heuristic"],
+      "fix_en": "Hide the native input (sr-only / visually-hidden) and style a <label for> button or a drop zone instead.",
+      "fix_ko": "생짜 input은 sr-only로 숨기고 <label for> 버튼이나 드롭존을 스타일링하세요."
+    },
+    {
+      "id": "P-04",
+      "key": "card_padding_symmetry",
+      "severity": "medium",
+      "title_en": "Cards keep symmetric padding and centered headers",
+      "title_ko": "접힌 카드 패딩 대칭 · 헤더 세로 중심 정렬",
+      "modes": ["dom"],
+      "fix_en": "Use equal top/bottom padding, reset the last child's margin-bottom to 0, and vertically center header titles with their trailing controls (align-items: center).",
+      "fix_ko": "위/아래 패딩을 같게, 마지막 자식 margin-bottom은 0으로, 헤더 제목과 버튼은 세로 중심을 맞추세요(align-items: center)."
+    },
+    {
+      "id": "P-05",
+      "key": "single_char_wrap_390",
+      "severity": "high",
+      "title_en": "No one-character vertical wraps at 390px",
+      "title_ko": "모바일 390px 1글자 세로 줄바꿈 0건",
+      "modes": ["dom"],
+      "fix_en": "Wrap tables in a horizontal scroll container (.table-scroll { overflow-x: auto }) with table { min-width: max-content } and white-space: nowrap on cells; for body copy use word-break: keep-all; overflow-wrap: anywhere.",
+      "fix_ko": "표는 .table-scroll { overflow-x: auto } + table { min-width: max-content } + 셀 white-space: nowrap(긴 설명 칸만 예외). 본문은 word-break: keep-all; overflow-wrap: anywhere."
+    },
+    {
+      "id": "P-06",
+      "key": "chip_text_clipping",
+      "severity": "high",
+      "title_en": "No clipped chip labels at any viewport",
+      "title_ko": "영문/한글 칩 텍스트 잘림 0건",
+      "modes": ["dom"],
+      "fix_en": "Shorten the chip label (e.g. 'Answered without evidence' -> 'No evidence') or let the chip row flex-wrap and keep counts from shrinking (flex-shrink: 0).",
+      "fix_ko": "라벨을 짧게(예: Answered without evidence → No evidence) 또는 칩 그리드 flex-wrap + 숫자 고정(flex-shrink: 0)."
+    }
+  ]
+}

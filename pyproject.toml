@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "gaji-critic"
-version = "0.2.0"
-description = "Open-source design critic & Korean/English UI slop audit CLI (100-point rubric, Playwright DOM audit, before/after compare with brand locks, optional MCP server)"
+version = "0.3.0"
+description = "Open-source design critic & Korean/English UI slop audit CLI (100-point rubric, Playwright DOM audit, before/after compare with brand locks, gaji-studio preset, optional MCP server)"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -57,6 +57,7 @@ include = [
   "/src",
   "/tests",
   "/examples",
+  "/docs",
   "/README.md",
   "/README.ko.md",
   "/mcp.config.example.json",

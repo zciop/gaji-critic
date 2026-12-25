@@ -1,17 +1,74 @@
 # gaji-critic
 
-**오픈소스 디자인 비평기 · 한/영 UI 슬롭(Slop) 감사 CLI** — 결정형 100점 루브릭, 점수로 상쇄할 수 없는 4개 필수 게이트, 10가지 AI Slop 시그널을 실제 HTML/CSS와 실제 Chromium 렌더에서 측정합니다. **v0.2**에서는 전/후 `compare` 명령(**승인 요소 보존 G3**)과 선택형 읽기 전용 **MCP 서버**(`audit_ui`, `compare_ui`)가 추가됐습니다.
+**AI가 만든 대시보드는 '그럴듯해서' 통과합니다. gaji-critic은 그 그럴듯함이 숨긴 것을 찾습니다.**
+
+한국어·영문 UI를 위한 오픈소스 디자인 비평기. 명령 한 줄로 실제 Chromium(390·768·1280px)에 렌더하고, HTML·CSS·DOM에서 잴 수 있는 것만 채점해, 원인이 된 요소와 CSS 셀렉터를 알려 줍니다.
 
 [![CI](https://github.com/zciop/gaji-critic/actions/workflows/ci.yml/badge.svg)](https://github.com/zciop/gaji-critic/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-black.svg)](pyproject.toml)
-[![Playwright optional](https://img.shields.io/badge/Playwright-optional-black.svg)](https://playwright.dev/python/)
-[![MCP optional](https://img.shields.io/badge/MCP-optional-black.svg)](src/gaji_critic/mcp_server.py)
+[![MCP read-only](https://img.shields.io/badge/MCP-read--only-black.svg)](src/gaji_critic/mcp_server.py)
 [![English](https://img.shields.io/badge/README-English-black.svg)](README.md)
 
-> 생성은 해결됐습니다. 취향, 한글 조판, 그리고 정직한 측정은 아직 아닙니다.
+**10초 요약**
+- **추측이 아니라 측정.** 100점 중 59점은 HTML·CSS·렌더된 DOM에서 계산합니다. 나머지 41점은 사람 디자이너의 몫이라 항상 `unmeasured`로 표시합니다.
+- **한국어·영문이 1급 시민.** `word-break: keep-all` 누락, 10px 회색 본문, 영문 우선 폰트 스택, 390px 칩 꺾임, 잘린 라벨을 CSS 셀렉터·수정 힌트와 함께 잡습니다.
+- **AI 코딩 에이전트용.** Claude Code·Cursor를 위한 읽기 전용 MCP 서버(`audit_ui`, `compare_ui`). 로컬 실행, API 키 0, 유료 호출 0, 원격 전송 0.
 
-`gaji-critic`은 생성기가 아니라 **비평기(critic)** 입니다. 디자이너를 대신한다고 거짓말하지 않습니다. 문서와 렌더된 DOM에서 측정할 수 있는 것만 측정하고, 나머지는 **측정 안 함(unmeasured)** 으로 정직하게 보고하며, 사람이 판단할 기준을 추측으로 채우지 않습니다.
+```text
+$ gaji-critic audit examples/sloppy-dashboard/index.html --static
+gaji-critic 0.3.0 · static mode · examples/sloppy-dashboard/index.html
+Deterministic score: 12.73 / 59 (21.6% · grade F)
+Unmeasured (manual/VLM): 41 of 100 rubric points — not scored by the tool
+Gates:  G1 FAIL  G2 FAIL  G3 UNVERIFIED  G4 UNVERIFIED
+AI Slop: 10/10 detected (S01, S02, S03, S04, S05, S06, S07, S08, S09, S10)
+Result: FAIL (exit code 1)
+```
+
+![빨간 박스 주석이 들어간 gaji-critic 리포트](docs/report-sloppy.png)
+
+**스튜디오 프리셋(v0.3, 선택형).** 실제 디자인 리뷰에서 나온 반려 기준 6가지를 결정형 검사로 추가합니다 — 강조선, 중복 라디오, 생짜 file input, 카드 패딩 비대칭, 390px 1글자 줄바꿈, 칩 텍스트 잘림. 100점 루브릭은 그대로이고, `--preset-strict`를 주지 않으면 프리셋 결과는 조언(advisory)으로만 남습니다.
+
+```text
+$ gaji-critic audit examples/preset-samples/p06-chip-clip-fail/index.html \
+    --viewports 390,768,1024,1280,1440 --preset gaji-studio --preset-strict
+gaji-critic 0.3.0 · dom mode · examples/preset-samples/p06-chip-clip-fail/index.html
+Deterministic score: 52 / 59 (88.1% · grade B)
+Unmeasured (manual/VLM): 41 of 100 rubric points — not scored by the tool
+Gates:  G1 PASS  G2 PASS  G3 UNVERIFIED  G4 PASS
+AI Slop: 0/10 detected (none)
+Preset: gaji-studio v1.0 — 1/6 fail (strict)
+  - P-01 accent_stripe: pass
+  - P-02 redundant_radio: pass
+  - P-03 native_file_input: pass
+  - P-04 card_padding_symmetry: pass
+  - P-05 single_char_wrap_390: pass
+  - P-06 chip_text_clipping: FAIL ×5 — span.chip @390px
+Result: FAIL (exit code 1)
+```
+
+**바뀌면 안 되는 것은 잠급니다.** 전/후를 비교하고, 잠근 로고나 CTA를 건드리면 빌드를 멈춥니다:
+
+```bash
+gaji-critic compare before.html after.html --lock ".wordmark,.btn-primary"
+# 잠근 워드마크를 바꾸면 → 정확한 diff와 함께 G3 FAIL → exit code 1
+```
+
+**하지 않는 것**
+- 취향, 브랜드 보이스, 수정이 피드백을 제대로 반영했는지는 채점하지 않습니다. `unmeasured`로 남습니다.
+- 잠금 선택자 없이 G3를 `pass`로 보고하지 않습니다. 잠금이 없으면 `unverified`입니다. DOM 전용 프리셋 검사도 `--static`에서는 `unverified`입니다.
+- 화면을 고쳐 쓰지 않습니다. 생성기가 아니라 비평기입니다.
+
+**설치**
+
+```bash
+pip install "gaji-critic[playwright] @ git+https://github.com/zciop/gaji-critic.git"
+python -m playwright install chromium
+gaji-critic audit examples/sloppy-dashboard/index.html --out report.html
+```
+
+> 생성은 해결됐습니다. 취향, 한글 조판, 그리고 정직한 측정은 아직 아닙니다.
+> `gaji-critic`은 생성기가 아니라 **비평기(critic)** 입니다. 문서와 렌더된 DOM에서 측정할 수 있는 것만 측정하고, 나머지는 **측정 안 함(unmeasured)** 으로 정직하게 보고하며, 사람이 판단할 기준을 추측으로 채우지 않습니다.
 
 ---
 
@@ -53,8 +110,14 @@ gaji-critic audit examples/good-editorial/index.html --static --md-out report.md
 # URL 대상, 뷰포트 지정, 브리프 키워드 검사
 gaji-critic audit https://example.com --viewports 390,1280 --brief brief.json --out report.html
 
+# 선택형 스튜디오 프리셋(P-01..P-06). 기본은 조언, --preset-strict에서 프리셋 실패 시 exit 1
+gaji-critic presets
+gaji-critic audit examples/sloppy-dashboard/index.html --preset gaji-studio --viewports 390,768,1024,1280,1440
+gaji-critic audit examples/preset-samples/p06-chip-clip-fail/index.html --viewports 390,768,1024,1280,1440 --preset gaji-studio --preset-strict
+
 # 전/후 비교 + 잠금 브랜드 선택자(G3) + 해결/신규 슬롭 차이
 gaji-critic compare before.html after.html --lock ".brand-logo,.primary-cta" --json-out compare.json
+gaji-critic compare before.html after.html --lock ".brand-logo" --preset gaji-studio --json-out compare.json
 
 # 선택: stdio 읽기 전용 MCP 서버 ([mcp] 추가 기능 필요)
 gaji-critic-mcp
@@ -68,12 +131,15 @@ gaji-critic audit <url_or_file>
     [--viewports 390,768,1280] [--out report.html] [--json-out report.json]
     [--md-out report.md] [--static] [--brief brief.json]
     [--shots-dir DIR] [--no-screenshots]
+    [--preset gaji-studio] [--preset-strict]
 
 gaji-critic compare <before> <after>
     [--lock ".brand-logo,.primary-cta"] [--viewports 390,1280]
     [--static] [--json-out compare.json]
+    [--preset gaji-studio] [--preset-strict]
 
-gaji-critic rubric [--json]      # 번들 루브릭 요약 / 전체 JSON 출력
+gaji-critic presets [--json]  # 번들 프리셋 목록 (gaji-studio: P-01..P-06)
+gaji-critic rubric [--json]   # 번들 루브릭 요약 / 전체 JSON 출력
 gaji-critic --version
 ```
 
@@ -84,8 +150,9 @@ gaji-critic --version
 | `dom` (Playwright가 설치되면 기본) | 요청한 모든 뷰포트에서 헤드리스 Chromium으로 렌더 | 계산된 스타일, 실제 기하(오버플로, 터치 타깃, 칩 줄바꿈), 실제 합성 배경 대비, 콘솔 에러, 겹침 히트 테스트, 폰트 로딩, 빨간 박스 주석 스크린샷 |
 | `static` (`--static` 또는 자동 폴백) | 표준 라이브러리만으로 HTML + 내장 CSS 파싱 | 같은 페이지 단위 검출기를 근사 캐스케이드 위에서 실행, 기하 검사는 문서화된 휴리스틱으로 대체 |
 
-**종료 코드** — `audit`: `0` 측정된 게이트 모두 통과 · `1` 필수 게이트 하나 이상 실패 · `2` 사용법/대상 오류.
-**종료 코드** — `compare`: `0` G3 통과, 또는 G3가 `unverified`(`--lock` 미지정)이고 새로 실패한 게이트가 없음 · `1` 잠금 선택자가 변했거나 `before` 대비 게이트가 새로 실패함 · `2` 사용법/대상 오류.
+**종료 코드** — `audit`: `0` 측정된 게이트 모두 통과 · `1` 필수 게이트 하나 이상 실패(또는 `--preset-strict`에서 프리셋 검사 실패) · `2` 사용법/대상 오류.
+**종료 코드** — `compare`: `0` G3 통과, 또는 G3가 `unverified`(`--lock` 미지정)이고 새로 실패한 게이트가 없음(`--preset-strict`이면 after 대상에서 프리셋 실패 없음) · `1` 잠금 선택자가 변했거나 `before` 대비 게이트가 새로 실패함, 또는 `--preset-strict`에서 after 대상의 프리셋 검사가 실패함 · `2` 사용법/대상 오류.
+**종료 코드** — 프리셋 검사는 기본이 **조언(advisory)** 이라 점수와 종료 코드를 바꾸지 않습니다. `--preset-strict`를 주면 프리셋 실패 시 종료 코드 `1`이 되지만, 루브릭 점수는 그대로입니다.
 
 ---
 
@@ -95,7 +162,7 @@ gaji-critic --version
 
 ```text
 $ gaji-critic audit examples/good-editorial/index.html --static
-gaji-critic 0.2.0 · static mode · examples/good-editorial/index.html
+gaji-critic 0.3.0 · static mode · examples/good-editorial/index.html
 Deterministic score: 59 / 59 (100.0% · grade A+)
 Unmeasured (manual/VLM): 41 of 100 rubric points — not scored by the tool
 Gates:  G1 PASS  G2 PASS  G3 UNVERIFIED  G4 UNVERIFIED
@@ -103,7 +170,7 @@ AI Slop: 0/10 detected (none)
 Result: PASS (exit code 0)
 
 $ gaji-critic audit examples/sloppy-dashboard/index.html --static
-gaji-critic 0.2.0 · static mode · examples/sloppy-dashboard/index.html
+gaji-critic 0.3.0 · static mode · examples/sloppy-dashboard/index.html
 Deterministic score: 12.73 / 59 (21.6% · grade F)
 Unmeasured (manual/VLM): 41 of 100 rubric points — not scored by the tool
 Gates:  G1 FAIL  G2 FAIL  G3 UNVERIFIED  G4 UNVERIFIED
@@ -111,7 +178,7 @@ AI Slop: 10/10 detected (S01, S02, S03, S04, S05, S06, S07, S08, S09, S10)
 Result: FAIL (exit code 1)
 
 $ gaji-critic compare examples/sloppy-dashboard/index.html examples/good-editorial/index.html --static
-gaji-critic 0.2.0 · compare · static mode
+gaji-critic 0.3.0 · compare · static mode
 Before: 12.73 / 59 (21.6% · grade F) — FAIL
 After:  59 / 59 (100.0% · grade A+) — PASS
 Delta:  +46.27
@@ -176,6 +243,30 @@ gaji-critic compare before.html after.html --lock ".brand-logo" --static
 
 ---
 
+## Gaji Studio 프리셋 (v0.3, 선택형) — `presets` / `--preset gaji-studio`
+
+실제 디자인 리뷰는 구체적인 판정으로 끝납니다: "좌측 컬러 강조선 없애기", "카드 전체가 선택 버튼이면 라디오 원 빼기", "생짜 file input 금지". 프리셋 레이어는 이 중 6가지를 결정형 검사로 바꾸며, **루브릭 v1은 건드리지 않아** v0.1/v0.2 점수(`59/59`, `11.73/59`)와 계속 비교할 수 있습니다.
+
+| ID | key | 심각도 | 검사 내용 | DOM / static |
+| --- | --- | --- | --- | --- |
+| **P-01** | `accent_stripe` | medium | 좌/상단 컬러 강조선(`border-left/top ≥ 2px` + chroma > 12, inset box-shadow 막대, `::before/::after` 두께 ≤ 4px 막대). 4변 균일 프레임과 원형은 제외. | DOM · static 휴리스틱 |
+| **P-02** | `redundant_radio` | medium | 클릭 가능한 카드(`label` / `button` / `a` / `role=button` / `aria-pressed` …) 안의 라디오 컨트롤 또는 12–24px 원형 마커. 일반 `<fieldset>` 폼은 통과. | DOM · static 휴리스틱 |
+| **P-03** | `native_file_input` | high | 화면에 실제로 그려진 `<input type="file">`(opacity > 0.05, rect > 4px, 화면 안). `sr-only` / `display:none` + 커스텀 label은 통과. | DOM · static 휴리스틱 |
+| **P-04** | `card_padding_symmetry` | medium | 카드 `padding-top`·`padding-bottom` 차이 > 2px, 위/아래 여백 비대칭, 마지막 자식 `margin-bottom ≠ 0`, 헤더 제목과 버튼의 세로 중심 어긋남 > 2px. 접힌 카드(`aria-expanded="false"`, `<details:not([open])>`, `collaps*` 클래스)를 우선 검사. | DOM 전용 |
+| **P-05** | `single_char_wrap_390` | high | 390px(≤ 430px)에서 `font-size × 1.5` 이하 폭의 줄이 3개 이상, `word-break: break-all`이 한글을 음절 단위로 찢음, 또는 줄바꿈된 `td/th` content 폭 < 2em. | DOM 전용 |
+| **P-06** | `chip_text_clipping` | high | 라벨이 잘린 칩: `scrollWidth > clientWidth + 1`, 텍스트 Range가 콘텐츠 박스 밖, 또는 오버플로와 `text-overflow: ellipsis` — 모든 뷰포트(390/768/1024/1280/1440)에서 검사. | DOM 전용 |
+
+- **기본은 조언(advisory).** 프리셋 실패는 100점 점수와 종료 코드를 바꾸지 않습니다. `--preset-strict`를 주면 실패가 1건이라도 있을 때 종료 코드 `1`(CI 게이트).
+- **정적 모드도 정직하게.** P-01..P-03은 `static-heuristic`으로 표기된 휴리스틱으로 내려가고, P-04..P-06은 `unverified`로 남습니다 — `pass`로 쓰지 않습니다.
+- **JSON 계약(신규 키, 기존 키 불변):** `preset: { id, version, mode, status, advisory, strict, check_count, fail_count, unverified_count, failed_checks, summary, checks: [{ id, key, severity, status, mode, hit_count, hits: [{ selector, viewport, message, evidence, fix_hint }] }] }` — 검사별 `status`는 `pass | fail | unverified`, 전체는 `pass | fail | partial | unverified`.
+- **compare**는 `preset.resolved[]` / `preset.new[]` / `preset.unchanged[]`(`*_ids`)를 더해 어떤 검사가 해결·신규·유지됐는지 보여 줍니다.
+- **HTML/Markdown 리포트**는 게이트 바로 다음에 `Preset — gaji-studio (X/6 fail)` 섹션을 추가합니다.
+- **픽스처:** `examples/preset-samples/`에 검사별 fail/pass 12개 HTML이 있고 테스트와 CI 프리셋 스모크에 쓰입니다.
+
+참고: 여기서 "학습"은 머신러닝이 아니라 **반려 사유 → 결정형 규칙 등록**을 뜻합니다.
+
+---
+
 ## MCP 서버 (선택, v0.2)
 
 선택형 `[mcp]` 추가 기능은 **stdio**로 읽기 전용 도구 2개를 제공합니다 — HTTP 리스너 없음, 유료 API 호출 0, 외부 텔레메트리 0. 핵심 설치는 의존성 0개 그대로이며 SDK는 지연 임포트하고 **mcp v2(`MCPServer`)**와 **mcp v1(`FastMCP`)**를 모두 지원합니다(`mcp>=1.30,<3`).
@@ -191,9 +282,10 @@ uv run --with "mcp>=1.30,<3" --with-editable . python -m gaji_critic.mcp_server
 
 | 도구 | 인자 | 반환(간결한 구조화 JSON) |
 | --- | --- | --- |
-| `audit_ui` | `target: str`, `viewports: list[int] = [390, 1280]`, `static: bool = False` | `score`(59점 만점, 등급, 41점 unmeasured), `passed`, 검사 상태/메시지가 담긴 `gates`, CSS 셀렉터·수정 힌트가 담긴 `slop` ID/시그널, `selector_evidence`, `fix_plan` |
-| `compare_ui` | `before: str`, `after: str`, `locked_selectors: list[str] = []`, `viewports: list[int] = [390, 1280]`, `static: bool = False` | `before_score` / `after_score` / `delta`, `slop` 해결/신규/유지, `gates` 차이, 선택자별 검사·정확한 `diffs`(위반)가 담긴 `g3`, `edit_accuracy` |
+| `audit_ui` | `target: str`, `viewports: list[int] = [390, 1280]`, `static: bool = False`, `preset: str \| None = "gaji-studio"` | `score`(59점 만점, 등급, 41점 unmeasured), `passed`, 검사 상태/메시지가 담긴 `gates`, CSS 셀렉터·수정 힌트가 담긴 `slop` ID/시그널, `selector_evidence`, `fix_plan`, `preset` 요약(P-01..P-06 상태와 hit) |
+| `compare_ui` | `before: str`, `after: str`, `locked_selectors: list[str] = []`, `viewports: list[int] = [390, 1280]`, `static: bool = False`, `preset: str \| None = "gaji-studio"` | `before_score` / `after_score` / `delta`, `slop` 해결/신규/유지, `gates` 차이, 선택자별 검사·정확한 `diffs`(위반)가 담긴 `g3`, `edit_accuracy`, `preset` resolved/new/unchanged 차이 |
 
+- 프리셋은 기본으로 켜져 있습니다(`preset="gaji-studio"`). 끄려면 `preset=None`. 프리셋 결과는 조언이며 루브릭 점수를 바꾸지 않습니다.
 - Playwright Chromium이 있으면 DOM 모드를 사용하고(`pip install -e ".[mcp,playwright]" && python -m playwright install chromium`), 없으면 정적 분석으로 폴백하면서 그 사실을 알려 줍니다.
 - 수동/VLM 기준은 `unmeasured`로 보고하며, MCP 도구는 주관적 점수를 지어내지 않습니다.
 - 파일 쓰기 없음, 호출자가 명시적으로 넘긴 대상 외의 외부 전송 없음.
@@ -293,13 +385,14 @@ uv run --with "mcp>=1.30,<3" --with-editable . python -m gaji_critic.mcp_server
 - **정적 휴리스틱은 표기.** `--static`은 기하 검사가 휴리스틱임을 리포트 `notes[]`에 반복해 적습니다.
 - **측정 못 한 게이트는 그렇다고 말합니다.** `unverified` ≠ `pass`이며, 리포트는 `failed_gates`와 `unverified_gates`를 따로 나열합니다.
 - **수정 정확성(8점)과 잠금 요소 보존(G3)** 은 단일 페이지에서 추측하지 않습니다 — 전/후 쌍이 필요합니다. `gaji-critic compare --lock ...` / `compare_ui`가 결정형 부분(보존 잠금 + 해결 슬롭)을 계산하고, 주관적 피드백 일치는 `unmeasured`로 남깁니다.
+- **프리셋은 오버레이로만.** `--preset gaji-studio`는 루브릭 v1, 59/41 분리, 슬롭 시그널, 게이트 판정을 바꾸지 않습니다. 정적 모드의 휴리스틱은 `static-heuristic`으로 표기하고, DOM 전용 검사는 정적 모드에서 `unverified`로 둡니다. 전문가 일치도는 아직 주장하지 않습니다: **미측정**(계획된 연구이며, 이 저장소에 숫자 없음).
 
 ## 리포트 형식
 
-- **JSON** (`--json-out`) — `score`, 검사별 근거가 담긴 `gates[]`, `categories[]`, `rules[]`, `slop.signals[]`, `fix_plan[]`, `unmeasured[]`, `evidence[]`, `notes[]`, `screenshots[]`(메타데이터, data URI는 HTML에만).
-- **HTML** (`--out`) — 단독 에디토리얼 스타일 시각 리포트: 점수 패널, 게이트 카드, 슬롭 그리드, 영역 막대, 문제 요소에 빨간 박스를 찍은 주석 스크린샷(DOM 모드), 수정 계획, 전체 규칙 상세.
+- **JSON** (`--json-out`) — `score`, 검사별 근거가 담긴 `gates[]`, `categories[]`, `rules[]`, `slop.signals[]`, `fix_plan[]`, `unmeasured[]`, `evidence[]`, `notes[]`, `screenshots[]`(메타데이터, data URI는 HTML에만), `--preset`을 주면 `preset`.
+- **HTML** (`--out`) — 단독 에디토리얼 스타일 시각 리포트: 점수 패널, 게이트 카드, (선택) 프리셋 그리드, 슬롭 그리드, 영역 막대, 문제 요소에 빨간 박스를 찍은 주석 스크린샷(DOM 모드), 수정 계획, 전체 규칙 상세.
 - **Markdown** (`--md-out`) — PR과 터미널을 위한 같은 내용.
-- **비교 JSON** (`gaji-critic compare --json-out`) — `before_score` / `after_score` / `delta`, `slop` 해결/신규/유지, `gates` 차이, `diffs`가 담긴 `g3` 검사, `edit_accuracy`, 그리고 `before_summary` / `after_summary`.
+- **비교 JSON** (`gaji-critic compare --json-out`) — `before_score` / `after_score` / `delta`, `slop` 해결/신규/유지, `gates` 차이, `diffs`가 담긴 `g3` 검사, `edit_accuracy`, 그리고 `before_summary` / `after_summary`, `--preset`을 주면 `preset`.
 
 ## 개발
 
@@ -312,13 +405,14 @@ python -m playwright install chromium
 gaji-critic audit examples/sloppy-dashboard/index.html --json-out /tmp/sloppy.json ; echo "exit=$?"
 ```
 
-테스트 범위: 루브릭 산술·스키마, 결정형 채점, 게이트 통과/실패, `keep-all`의 CSS 의존성, 대비 계산, 브리프 키워드, CLI JSON/HTML/Markdown 출력과 종료 코드, `compare_ui`(점수 차이, 슬롭 차이, G3 통과/실패/unverified, 게이트 회귀, 수정 정확성 비율, DOM 서명 로직), MCP 서버(도구 스키마, 간결한 출력, 선택형 SDK 빌드 및 실제 stdio 핸드셰이크). CI는 `ruff`, `pytest`(Python 3.11/3.12), 두 예시 감사 스모크, Playwright DOM 스모크 잡을 실행합니다. MCP 테스트는 `mcp`가 설치됐을 때만 실행되고(`uv run --with "mcp>=1.30,<3" --with pytest --with-editable . python -m pytest -q`) 아니면 건너뜁니다.
+테스트 범위: 루브릭 산술·스키마, 결정형 채점, 게이트 통과/실패, `keep-all`의 CSS 의존성, 대비 계산, 브리프 키워드, CLI JSON/HTML/Markdown 출력과 종료 코드, `compare_ui`(점수 차이, 슬롭 차이, G3 통과/실패/unverified, 게이트 회귀, 수정 정확성 비율, DOM 서명 로직), MCP 서버(도구 스키마, 간결한 출력, 선택형 SDK 빌드 및 실제 stdio 핸드셰이크), gaji-studio 프리셋(로더, 정적 휴리스틱, 합성 스냅샷 기반 DOM 검출기, Playwright가 있을 때 Chromium에서 감사하는 HTML 픽스처 12개, advisory vs strict 종료 코드, 리포트 섹션, MCP 프리셋 요약). CI는 `ruff`, `pytest`(Python 3.11/3.12), 두 예시 감사·프리셋 정적 스모크, Playwright DOM 스모크 잡(5뷰포트 프리셋 스모크 포함)을 실행합니다. MCP 테스트는 `mcp`가 설치됐을 때만 실행되고(`uv run --with "mcp>=1.30,<3" --with pytest --with-editable . python -m pytest -q`) 아니면 건너뜁니다.
 
 ## 로드맵
 
 - **v0.1** — 루브릭 v1 JSON · 정적 HTML/CSS 분석기 · Playwright DOM 분석기(390/768/1280) · 한/영 타이포 검사 · CLI · Markdown/JSON/HTML 리포트 · CI.
-- **v0.2 (이번 배포)** — 잠금 선택자 포함 전/후 비교 `compare` / `compare_ui`(**G3** + 정직한 수정 정확성 요약) · 선택형 읽기 전용 `mcp_server.py`(`audit_ui`, `compare_ui`; mcp v1/v2, stdio) · `mcp.config.example.json` · `frontend-design` / `impeccable` / `ui-ux-pro-max` 동반 사용 안내.
-- **v0.3** — 30~50개 라벨링 페이지로 전문가 블라인드 일치도 측정·공개.
+- **v0.2** — 잠금 선택자 포함 전/후 비교 `compare` / `compare_ui`(**G3** + 정직한 수정 정확성 요약) · 선택형 읽기 전용 `mcp_server.py`(`audit_ui`, `compare_ui`; mcp v1/v2, stdio) · `mcp.config.example.json` · `frontend-design` / `impeccable` / `ui-ux-pro-max` 동반 사용 안내.
+- **v0.3 (이번 배포)** — 선택형 `gaji-studio` 프리셋 레이어(**P-01..P-06**, `--preset-strict` 없으면 조언), `presets` 명령, JSON/Markdown/HTML 리포트의 프리셋 섹션, MCP `audit_ui`/`compare_ui`의 프리셋 요약, 픽스처 12개 + 테스트 + CI 프리셋 스모크, README 첫 10초 리라이트.
+- **v0.4 (계획, 미배포)** — 라벨링된 페이지로 전문가 블라인드 일치도 연구; 한계와 함께 일치도 공개. 측정 전에는 어떤 일치도 숫자도 주장하지 않습니다.
 
 ## 라이선스
 

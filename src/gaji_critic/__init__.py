@@ -10,7 +10,7 @@ Public API::
 
 from __future__ import annotations
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 from .audit_html import (  # noqa: E402
     Evidence,
@@ -20,6 +20,12 @@ from .audit_html import (  # noqa: E402
     audit_url_static,
 )
 from .compare import audit_target, compare_ui  # noqa: E402
+from .preset import (  # noqa: E402
+    UnknownPresetError,
+    evaluate_preset,
+    list_presets,
+    load_preset,
+)
 from .scorer import evaluate_gates, load_rubric, score_findings  # noqa: E402
 
 
@@ -33,16 +39,26 @@ def audit_file(path, *, brief: dict | None = None, static: bool = True, viewport
     return audit_dom(str(path), viewports=viewports or (390, 768, 1280), brief=brief)
 
 
-def score_report(findings: Findings, *, target: str = "", mode: str | None = None, viewports=None) -> dict:
+def score_report(
+    findings: Findings,
+    *,
+    target: str = "",
+    mode: str | None = None,
+    viewports=None,
+    preset: str | None = None,
+) -> dict:
     """Score ``findings`` against the bundled rubric and return the report dict."""
 
-    return score_findings(findings, rubric=load_rubric(), target=target, mode=mode, viewports=viewports or [])
+    return score_findings(
+        findings, rubric=load_rubric(), target=target, mode=mode, viewports=viewports or [], preset=preset
+    )
 
 
 __all__ = [
     "__version__",
     "Evidence",
     "Findings",
+    "UnknownPresetError",
     "audit_file",
     "audit_html_file",
     "audit_html_source",
@@ -50,6 +66,9 @@ __all__ = [
     "audit_url_static",
     "compare_ui",
     "evaluate_gates",
+    "evaluate_preset",
+    "list_presets",
+    "load_preset",
     "load_rubric",
     "score_findings",
     "score_report",
